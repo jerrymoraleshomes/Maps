@@ -56,6 +56,12 @@
   .payfilter .any{flex:0 0 auto;font-weight:600;color:var(--navy);cursor:pointer;border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:8px 10px;font-size:13px}
   .payfilter .any.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .card .pay{font-size:14px;font-weight:700;color:var(--navy);margin-top:6px}
+  .scn{width:100%;border-collapse:collapse;margin-top:3px;font-size:12.5px;line-height:1.3}
+  .scn td{padding:3px 0;border-bottom:1px solid #eef1f5;vertical-align:baseline}
+  .scn td.amt{text-align:right;white-space:nowrap;font-weight:700;color:var(--navy);padding-left:6px}
+  .scn td.base{color:var(--muted);font-style:italic}
+  .scn tr.best td{font-weight:700}
+  .scn .ast{color:var(--muted);font-weight:400;white-space:nowrap}
   @media (max-width:600px){
     header h1{font-size:17px}
     .toolbar{padding:8px 10px}
@@ -64,7 +70,8 @@
     .payfilter label{font-size:12.5px}
     .payfilter input[type=range]{max-width:none}
     .payfilter .any{padding:7px 8px}
-    .leaflet-popup-content{width:240px!important}
+    .leaflet-popup-content{width:250px!important}
+    .scn{font-size:12px}
     footer{font-size:10.5px}
   }
 </style>
@@ -96,30 +103,35 @@ const HOMES = [
   {address:"26103 Frampton Ave Unit D", city:"Harbor City", zip:"90710", price:475000, beds:2, baths:1.5, type:"Condo", hoa:395, downPaymentProgram:"LIPA",
    payment:"$4,180 - $4,400", featured:"LIPA",
    programs:["LIPA","MIPA","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   scenarios:["LIPA","MIPA","GSFA","Chenoa","CalHFA","Zillow"],
    note:"LIPA up to $161,000 (0% deferred)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bfa3c9af-0df6-4b17-aba0-a2301dd3af9f",
    photo:"", lat:33.78567854386, lng:-118.300010380622},
   {address:"523 W 170th St", city:"Gardena", zip:"90248", price:895000, beds:3, baths:2, type:"House", hoa:0, downPaymentProgram:"MIPA",
    payment:"$7,360 - $7,560", featured:"MIPA",
    programs:["LIPA","MIPA","CalHFA MyHome","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   scenarios:["LIPA","MIPA","Chenoa","CalHFA","Zillow"],
    note:"MIPA up to $115,000 (0% deferred)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bed76654-2798-4746-99c1-af9f073c6ddb",
    photo:"", lat:33.877036498701, lng:-118.282693464327},
   {address:"25834 Pennsylvania Ave #8", city:"Lomita", zip:"90717", price:789000, beds:3, baths:2.5, type:"Townhome", hoa:468,
    payment:"$6,830 - $7,140", featured:"LA County HOP",
    programs:["LA County HOP150","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   scenarios:["HOP","GSFA","Chenoa","CalHFA","Zillow"],
    note:"HOP up to $100,000 (lesser of $100K or 20%)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/4087a2dc-541b-4d78-91b9-c3f887885cbc",
    photo:"", lat:33.788333458423, lng:-118.325331426886},
   {address:"2607 Nelson Ave", city:"Redondo Beach", zip:"90278", price:799999, beds:2, baths:1.5, type:"Townhome", hoa:320,
    payment:"$6,770 - $7,080", featured:"CalHFA",
    programs:["CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   scenarios:["GSFA","Chenoa","CalHFA","Zillow"],
    note:"CalHFA MyHome ~$28,000 (3.5%)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/29d29dd4-9c61-4455-9022-56cc77788a40",
    photo:"", lat:33.874804647952, lng:-118.364106454063},
   {address:"5244 W 142nd Pl", city:"Hawthorne", zip:"90250", price:799999, beds:3, baths:2, type:"House", hoa:0,
    payment:"$6,580 - $6,900", featured:"Lender Grant",
    programs:["Lender grant (BofA / U.S. Bank, up to $10,000)","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   scenarios:["GSFA","Chenoa","CalHFA","Zillow","Grant"],
    note:"BofA / U.S. Bank grants up to $10,000 (confirm address)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/fd0aef62-cd34-4518-813e-0a3cb5d1c88a",
    photo:"", lat:33.903033988128, lng:-118.371999160115}
@@ -134,35 +146,70 @@ const FILTERS = [
   {key:"Grant", label:"Lender Grant", test:p=>p.startsWith("Lender grant")}
 ];
 
-// ---- Rough monthly payment estimate -------------------------------------
+// ---- Rough monthly payment estimates by program -------------------------
 const RATE = 0.0733;            // 30-yr fixed interest rate. Update weekly.
 const LOAN_YEARS = 30;
 const TAX_RATE = 0.012;         // property tax, % of price per year
 const INS_RATE = 0.0035;        // homeowners insurance, % of price per year (houses)
 const INS_RATE_ATTACHED_HOA = 0.0015; // condos/townhomes with an HOA (master policy)
-// Max assistance used as the down payment for LIPA / MIPA homes (LAHD, 2026)
-const DPA_MAX = {LIPA: 161000, MIPA: 115000};
-// All other homes: 100% financing (loan = price)
+const FHA_MIN_DOWN = 0.035;     // baseline when no program offers 100% financing
+const FHA_MONTHLY_MI = 0.0055;  // FHA annual mortgage insurance, % of loan per year
 
-function downPayment(h){
-  const cap = DPA_MAX[h.downPaymentProgram];
-  if (!cap) return 0;
-  return h.dpShare ? Math.min(cap, h.price * h.dpShare) : Math.min(cap, h.price);
+// Assistance used as the down payment for each program (Jerry's DPA Program Tracker, Dec 2026).
+// pct = share of price; cap = dollar max; assistance = lesser of the two.
+const SCENARIOS = {
+  LIPA:   {label:"LIPA",          cap:161000},
+  MIPA:   {label:"MIPA",          cap:115000},
+  HOP:    {label:"LA County HOP", pct:0.20, cap:100000},
+  GSFA:   {label:"GSFA Platinum", pct:0.055},
+  Chenoa: {label:"Chenoa Fund",   pct:0.05},
+  CalHFA: {label:"CalHFA MyHome", pct:0.035},
+  Zillow: {label:"Zillow FHA DPA",pct:0.035},
+  Grant:  {label:"Lender grant",  pct:0.03, cap:10000}
+};
+
+function assistance(key, price){
+  const d = SCENARIOS[key];
+  const byPct = d.pct ? price * d.pct : Infinity;
+  const byCap = d.cap ? d.cap : Infinity;
+  return Math.min(byPct, byCap, price);
 }
-function monthlyPI(loan){
-  const r = RATE/12, n = LOAN_YEARS*12;
+function monthlyPI(loan, years){
+  const r = RATE/12, n = (years || LOAN_YEARS)*12;
   return loan * r / (1 - Math.pow(1+r, -n));
 }
-function estPayment(h){
-  const loan = h.price - downPayment(h);
+function fixedCosts(h){ // tax + insurance + HOA, per month
   const attached = /condo|townho/i.test(h.type) && h.hoa > 0;
-  const ins = h.price * (attached ? INS_RATE_ATTACHED_HOA : INS_RATE) / 12;
-  const total = monthlyPI(loan) + h.price * TAX_RATE / 12 + ins + (h.hoa || 0);
-  return Math.round(total / 50) * 50;
+  return h.price * TAX_RATE / 12 + h.price * (attached ? INS_RATE_ATTACHED_HOA : INS_RATE) / 12 + (h.hoa || 0);
 }
-HOMES.forEach(h => { h.estPay = estPayment(h); });
+const round50 = n => Math.round(n / 50) * 50;
+
+function buildScenarios(h){
+  const fixed = fixedCosts(h);
+  const list = (h.scenarios || []).map(k=>{
+    const a = assistance(k, h.price);
+    const total = monthlyPI(h.price - a) + fixed;
+    return {key:k, label:SCENARIOS[k].label, assist:a, pay:round50(total), raw:total};
+  });
+  // Baseline: 100% financing only if a program allows it (none confirmed for these homes), else 3.5% down FHA
+  if (h.allows100) {
+    const total = monthlyPI(h.price) + fixed;
+    list.push({key:"base", label:"100% financing", assist:0, pay:round50(total), raw:total, base:true});
+  } else {
+    const loan = h.price * (1 - FHA_MIN_DOWN);
+    const total = monthlyPI(loan) + loan * FHA_MONTHLY_MI / 12 + fixed;
+    list.push({key:"base", label:"3.5% down FHA", assist:h.price * FHA_MIN_DOWN, pay:round50(total), raw:total, base:true});
+  }
+  list.sort((a,b)=>a.raw - b.raw);
+  return list;
+}
+HOMES.forEach(h => {
+  h.scenarioList = buildScenarios(h);
+  h.estPay = Math.min(...h.scenarioList.map(x=>x.pay)); // lowest-payment scenario drives the payment filter
+});
 
 const money = n => "$" + n.toLocaleString("en-US");
+const kAssist = n => "$" + (n >= 1000 ? (Math.round(n/100)/10).toLocaleString("en-US") + "K" : Math.round(n));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const map = L.map("map", {scrollWheelZoom:true});
@@ -178,18 +225,14 @@ function pinIcon(color){
 
 function card(h){
   const photo = h.photo ? `<div class="photo"><img src="${esc(h.photo)}" alt="${esc(h.address)}"></div>` : "";
-  const tags = h.programs.map(p=>{
-    const f = FILTERS.find(f=>f.test(p));
-    const c = f ? COLORS[f.label] : null;
-    return c ? `<span class="tag" style="background:${c}">${esc(p)}</span>` : `<span class="tag light">${esc(p)}</span>`;
-  }).join("");
   return `<div class="card">${photo}<div class="body">
     <div class="price">${money(h.price)}</div>
     <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${h.zip}</div>
     <div class="facts">${h.beds} bd &middot; ${h.baths} ba &middot; ${esc(h.type)}</div>
-    <div class="pay">Est. payment ~${money(h.estPay)}/mo</div>
-    <div class="label">Eligible programs</div>
-    <div class="tags">${tags}</div>
+    <div class="label">Est. monthly payment (assistance)</div>
+    <table class="scn">${h.scenarioList.map((x,i)=>`<tr class="${i===0?"best":""}">
+      <td class="${x.base?"base":""}">${esc(x.label)}${x.base ? "" : ` <span class="ast">(${kAssist(x.assist)})</span>`}</td>
+      <td class="amt">~${money(x.pay)}/mo</td></tr>`).join("")}</table>
     <a class="btn" href="${esc(h.ruuster)}" target="_blank" rel="noopener">View Home Details</a>
   </div></div>`;
 }
@@ -197,14 +240,18 @@ function card(h){
 const markers = HOMES.map(h=>{
   const m = L.marker([h.lat,h.lng], {icon:pinIcon(COLORS[h.featured]), title:h.address});
   m.bindTooltip(`<b>${esc(h.address)}</b>, ${esc(h.city)}<br>${money(h.price)}`, {direction:"top", className:"htip"});
-  m.bindPopup(card(h), {maxWidth:280, minWidth:240});
+  m.bindPopup(card(h), {maxWidth:280, minWidth:240, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]});
   m.addTo(map);
   return m;
 });
 const allBounds = L.latLngBounds(HOMES.map(h=>[h.lat,h.lng]));
 function fitAll(){ map.invalidateSize(); map.fitBounds(allBounds, {paddingTopLeft:[40,40], paddingBottomRight:[40,30]}); }
 fitAll();
-window.addEventListener("load", ()=>setTimeout(()=>{ fitAll(); if (openIdx !== null && markers[+openIdx]) markers[+openIdx].openPopup(); }, 300));
+window.addEventListener("load", ()=>setTimeout(()=>{
+    // jump straight to the full view (no animation) so an opened popup stays fully on screen
+    map.fitBounds(allBounds, {paddingTopLeft:[40,40], paddingBottomRight:[40,30], animate:false});
+    if (openIdx !== null && markers[+openIdx]) markers[+openIdx].openPopup();
+  }, 300));
 window.addEventListener("resize", ()=>map.invalidateSize());
 
 // legend
@@ -219,6 +266,20 @@ legend.addTo(map);
 const legendEl = legend.getContainer();
 map.on("popupopen", ()=>{ if (window.innerWidth <= 600) legendEl.style.display = "none"; });
 map.on("popupclose", ()=>{ legendEl.style.display = ""; });
+// On small screens, make sure an open popup is fully inside the map (Leaflet's own auto-pan can miss this)
+map.on("popupopen", e => {
+  if (window.innerWidth > 600) return;
+  setTimeout(() => {
+    const el = e.popup.getElement(); if (!el) return;
+    const pr = el.getBoundingClientRect(), mr = map.getContainer().getBoundingClientRect();
+    const pad = 10; let dx = 0;
+    if (pr.right > mr.right - pad) dx = pr.right - (mr.right - pad);
+    else if (pr.left < mr.left + pad) dx = pr.left - (mr.left + pad);
+    let dy = 0;
+    if (pr.top < mr.top + pad) dy = pr.top - (mr.top + pad);
+    if (dx || dy) map.panBy([dx, dy], {animate:false});
+  }, 50);
+});
 
 // filters
 const sel = document.getElementById("prog");
@@ -265,7 +326,7 @@ apply();
 
 // disclaimer (rate comes from the RATE constant)
 document.getElementById("paydisc").textContent =
-  `Rough estimates at ${(RATE*100).toFixed(2)}% (30-yr fixed), incl. est. tax, insurance and HOA. Not a loan offer; actual payment varies.`;
+  `Rough estimates at ${(RATE*100).toFixed(2)}% (30-yr fixed), incl. est. tax, insurance and HOA. Not a loan offer; actual payment varies. Eligibility depends on buyer income and program rules.`;
 
 // For previews: ?open=N opens the Nth home's popup (0-based); ?pay=5000 sets the max monthly payment filter
 const params = new URLSearchParams(location.search);
