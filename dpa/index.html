@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Down Payment Assistance Eligible Homes - Los Angeles | Jerry Morales</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{--navy:#0f2a4a;--gold:#c9a24d;--bg:#f5f7fa;--muted:#5b6b7c;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2733;background:var(--bg)}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{background:var(--navy);color:#fff;padding:12px 16px 10px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  header .sub{margin-top:3px;font-size:12.5px;color:#cfd8e3}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #e3e8ee}
+  .toolbar input,.toolbar select{font-size:14px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;outline:none}
+  .toolbar input{flex:1 1 220px;min-width:160px}
+  .toolbar select{flex:0 1 220px}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(15,42,74,.12)}
+  .count{font-size:13px;color:var(--muted);margin-left:auto}
+  #map{flex:1;min-height:300px}
+  footer{background:#fff;border-top:1px solid #e3e8ee;padding:8px 16px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+  /* pins */
+  .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .pin span{display:block;width:10px;height:10px;background:#fff;border-radius:50%;margin:6.5px}
+  .legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.6}
+  .legend b{display:block;margin-bottom:2px;font-size:12.5px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .leaflet-tooltip.htip{font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px}
+  /* popup card */
+  .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden}
+  .leaflet-popup-content{margin:0;width:270px!important}
+  .card .photo{height:120px;background:linear-gradient(135deg,#e8edf3,#d5dde7);display:flex;align-items:center;justify-content:center;color:#7a8796;font-size:12px}
+  .card .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .body{padding:10px 12px 12px}
+  .card .price{font-size:20px;font-weight:800;color:var(--navy)}
+  .card .addr{font-size:13.5px;font-weight:600;margin-top:2px}
+  .card .facts{font-size:12.5px;color:#3b4856;margin-top:6px}
+  .card .pay{font-size:12.5px;margin-top:4px}
+  .card .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-top:8px}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .tag{font-size:11px;padding:2px 7px;border-radius:10px;color:#fff;font-weight:600}
+  .tag.light{background:#eef2f6!important;color:#33414f}
+  .btn{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff!important;text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13.5px}
+  .btn:hover{background:#1b3f6b}
+  @media (max-width:600px){
+    header h1{font-size:17px}
+    .toolbar{padding:8px 10px}
+    .count{width:100%;margin-left:0}
+    .leaflet-popup-content{width:240px!important}
+    footer{font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Down Payment Assistance Eligible Homes - Los Angeles</h1>
+    <div class="sub">Sample map &middot; hover over a pin for a quick look, click it for details and the home's listing page &middot; MLS data</div>
+  </header>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search by city or address..." aria-label="Search by city or address">
+    <select id="prog" aria-label="Filter by program"><option value="">All programs</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="map"></div>
+  <footer>Jerry Morales | Kaminsky Real Estate Group at eXp Realty | DRE 01942052 | (310) 292-2590. Payments are estimates; program eligibility must be confirmed with the program and a qualified lender.</footer>
+</div>
+
+<script>
+// Sample data: 5 DPA-eligible South Bay homes from the "DPA Eligible Homes LA - Dec 2026" sheet (checked Dec 9, 2026)
+const HOMES = [
+  {address:"26103 Frampton Ave Unit D", city:"Harbor City", zip:"90710", price:475000, beds:2, baths:1.5, type:"Condo",
+   payment:"$4,180 - $4,400", featured:"LIPA",
+   programs:["LIPA","MIPA","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   note:"LIPA up to $161,000 (0% deferred)",
+   ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bfa3c9af-0df6-4b17-aba0-a2301dd3af9f",
+   photo:"", lat:33.78567854386, lng:-118.300010380622},
+  {address:"523 W 170th St", city:"Gardena", zip:"90248", price:895000, beds:3, baths:2, type:"House",
+   payment:"$7,360 - $7,560", featured:"MIPA",
+   programs:["LIPA","MIPA","CalHFA MyHome","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   note:"MIPA up to $115,000 (0% deferred)",
+   ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bed76654-2798-4746-99c1-af9f073c6ddb",
+   photo:"", lat:33.877036498701, lng:-118.282693464327},
+  {address:"25834 Pennsylvania Ave #8", city:"Lomita", zip:"90717", price:789000, beds:3, baths:2.5, type:"Townhome",
+   payment:"$6,830 - $7,140", featured:"LA County HOP",
+   programs:["LA County HOP150","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   note:"HOP up to $100,000 (lesser of $100K or 20%)",
+   ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/4087a2dc-541b-4d78-91b9-c3f887885cbc",
+   photo:"", lat:33.788333458423, lng:-118.325331426886},
+  {address:"2607 Nelson Ave", city:"Redondo Beach", zip:"90278", price:799999, beds:2, baths:1.5, type:"Townhome",
+   payment:"$6,770 - $7,080", featured:"CalHFA",
+   programs:["CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   note:"CalHFA MyHome ~$28,000 (3.5%)",
+   ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/29d29dd4-9c61-4455-9022-56cc77788a40",
+   photo:"", lat:33.874804647952, lng:-118.364106454063},
+  {address:"5244 W 142nd Pl", city:"Hawthorne", zip:"90250", price:799999, beds:3, baths:2, type:"House",
+   payment:"$6,580 - $6,900", featured:"Lender Grant",
+   programs:["Lender grant (BofA / U.S. Bank, up to $10,000)","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
+   note:"BofA / U.S. Bank grants up to $10,000 (confirm address)",
+   ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/fd0aef62-cd34-4518-813e-0a3cb5d1c88a",
+   photo:"", lat:33.903033988128, lng:-118.371999160115}
+];
+
+const COLORS = {"LIPA":"#1f6feb","MIPA":"#16a34a","LA County HOP":"#9333ea","CalHFA":"#ea580c","Lender Grant":"#d4a017"};
+const FILTERS = [
+  {key:"LIPA", label:"LIPA", test:p=>p==="LIPA"},
+  {key:"MIPA", label:"MIPA", test:p=>p==="MIPA"},
+  {key:"HOP", label:"LA County HOP", test:p=>p.startsWith("LA County HOP")},
+  {key:"CalHFA", label:"CalHFA", test:p=>p.startsWith("CalHFA")},
+  {key:"Grant", label:"Lender Grant", test:p=>p.startsWith("Lender grant")}
+];
+
+const money = n => "$" + n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const map = L.map("map", {scrollWheelZoom:true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+function pinIcon(color){
+  return L.divIcon({className:"", html:`<div class="pin" style="background:${color}"><span></span></div>`,
+    iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-22], tooltipAnchor:[0,-26]});
+}
+
+function card(h){
+  const photo = h.photo ? `<div class="photo"><img src="${esc(h.photo)}" alt="${esc(h.address)}"></div>` : "";
+  const tags = h.programs.map(p=>{
+    const f = FILTERS.find(f=>f.test(p));
+    const c = f ? COLORS[f.label] : null;
+    return c ? `<span class="tag" style="background:${c}">${esc(p)}</span>` : `<span class="tag light">${esc(p)}</span>`;
+  }).join("");
+  return `<div class="card">${photo}<div class="body">
+    <div class="price">${money(h.price)}</div>
+    <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${h.zip}</div>
+    <div class="facts">${h.beds} bd &middot; ${h.baths} ba &middot; ${esc(h.type)}</div>
+    <div class="pay"><b>Est. monthly payment:</b> ${esc(h.payment)}</div>
+    <div class="label">Eligible programs</div>
+    <div class="tags">${tags}</div>
+    <a class="btn" href="${esc(h.ruuster)}" target="_blank" rel="noopener">View Home Details</a>
+  </div></div>`;
+}
+
+const markers = HOMES.map(h=>{
+  const m = L.marker([h.lat,h.lng], {icon:pinIcon(COLORS[h.featured]), title:h.address});
+  m.bindTooltip(`<b>${esc(h.address)}</b>, ${esc(h.city)}<br>${money(h.price)}`, {direction:"top", className:"htip"});
+  m.bindPopup(card(h), {maxWidth:280, minWidth:240});
+  m.addTo(map);
+  return m;
+});
+const allBounds = L.latLngBounds(HOMES.map(h=>[h.lat,h.lng]));
+function fitAll(){ map.invalidateSize(); map.fitBounds(allBounds, {paddingTopLeft:[40,40], paddingBottomRight:[40,30]}); }
+fitAll();
+window.addEventListener("load", ()=>setTimeout(()=>{ fitAll(); if (openIdx !== null && markers[+openIdx]) markers[+openIdx].openPopup(); }, 300));
+window.addEventListener("resize", ()=>map.invalidateSize());
+
+// legend
+const legend = L.control({position:"bottomleft"});
+legend.onAdd = () => {
+  const d = L.DomUtil.create("div","legend");
+  d.innerHTML = "<b>Pin color (featured program)</b>" + Object.entries(COLORS).map(([k,c])=>`<div><i style="background:${c}"></i>${k}</div>`).join("");
+  return d;
+};
+legend.addTo(map);
+
+// filters
+const sel = document.getElementById("prog");
+FILTERS.forEach(f=>{ const o=document.createElement("option"); o.value=f.key; o.textContent=f.label; sel.appendChild(o); });
+const q = document.getElementById("q");
+function apply(){
+  const text = q.value.trim().toLowerCase();
+  const f = FILTERS.find(x=>x.key===sel.value);
+  let shown = 0; const vis = [];
+  HOMES.forEach((h,i)=>{
+    const hay = `${h.address} ${h.city} ${h.zip}`.toLowerCase();
+    const ok = (!text || hay.includes(text)) && (!f || h.programs.some(f.test));
+    if (ok){ if(!map.hasLayer(markers[i])) markers[i].addTo(map); shown++; vis.push([h.lat,h.lng]); }
+    else { if(map.hasLayer(markers[i])) map.removeLayer(markers[i]); }
+  });
+  document.getElementById("count").textContent = `${shown} of ${HOMES.length} homes shown`;
+  if (vis.length) map.fitBounds(L.latLngBounds(vis), {padding:[50,50], maxZoom:14});
+}
+q.addEventListener("input", apply);
+sel.addEventListener("change", apply);
+apply();
+
+// For previews: ?open=N opens the Nth home's popup (0-based)
+const openIdx = new URLSearchParams(location.search).get("open");
+
+</script>
+</body>
+</html>
