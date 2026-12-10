@@ -26,7 +26,7 @@
   .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
   .pin span{display:block;width:10px;height:10px;background:#fff;border-radius:50%;margin:6.5px}
   .legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.6}
-  .legend b{display:block;margin-bottom:2px;font-size:12.5px}
+
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
   .leaflet-tooltip.htip{font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px}
   /* popup card */
@@ -45,10 +45,25 @@
   .tag.light{background:#eef2f6!important;color:#33414f}
   .btn{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff!important;text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13.5px}
   .btn:hover{background:#1b3f6b}
+  .payfilter{display:flex;align-items:center;gap:8px;flex:1 1 100%;font-size:13px;color:#1d2733}
+  .payfilter label{font-weight:600;white-space:nowrap}
+  .legend .lt{display:block;margin-bottom:2px;font-size:12.5px;font-weight:700}
+  .payfilter input[type=range]{flex:1 1 0;width:0;min-width:50px;max-width:280px;accent-color:var(--navy);margin:0}
+  .payfilter .numwrap{display:flex;align-items:center;border:1px solid #cfd6de;border-radius:8px;padding:0 6px;background:#fff}
+  .payfilter .numwrap span{color:var(--muted);font-size:14px}
+  .payfilter input[type=number]{width:78px;border:0!important;padding:8px 2px!important;flex:0 0 auto!important;min-width:0!important;font-size:14px;-moz-appearance:textfield}
+  .payfilter input[type=number]::-webkit-outer-spin-button,.payfilter input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .payfilter .any{flex:0 0 auto;font-weight:600;color:var(--navy);cursor:pointer;border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:8px 10px;font-size:13px}
+  .payfilter .any.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .card .pay{font-size:14px;font-weight:700;color:var(--navy);margin-top:6px}
   @media (max-width:600px){
     header h1{font-size:17px}
     .toolbar{padding:8px 10px}
-    .count{width:100%;margin-left:0}
+    .count{width:auto;margin-left:auto}
+    .payfilter{gap:6px;font-size:12.5px}
+    .payfilter label{font-size:12.5px}
+    .payfilter input[type=range]{max-width:none}
+    .payfilter .any{padding:7px 8px}
     .leaflet-popup-content{width:240px!important}
     footer{font-size:10.5px}
   }
@@ -64,39 +79,45 @@
     <input id="q" type="search" placeholder="Search by city or address..." aria-label="Search by city or address">
     <select id="prog" aria-label="Filter by program"><option value="">All programs</option></select>
     <span class="count" id="count"></span>
+    <div class="payfilter">
+      <label for="paymax">Max monthly<span class="lbl2"> payment</span></label>
+      <input id="paymax" type="range" min="2000" max="10000" step="250" value="10000" aria-label="Max monthly payment slider">
+      <div class="numwrap"><span>$</span><input id="paynum" type="number" min="2000" max="10000" step="250" value="10000" inputmode="numeric" aria-label="Max monthly payment amount"></div>
+      <button type="button" class="any on" id="payany" aria-pressed="true">Any</button>
+    </div>
   </div>
   <div id="map"></div>
-  <footer>Jerry Morales | Kaminsky Real Estate Group at eXp Realty | DRE 01942052 | (310) 292-2590. Payments are estimates; program eligibility must be confirmed with the program and a qualified lender.</footer>
+  <footer><div id="paydisc"></div>Jerry Morales | Kaminsky Real Estate Group at eXp Realty | DRE 01942052 | (310) 292-2590. Program eligibility must be confirmed with the program and a qualified lender.</footer>
 </div>
 
 <script>
 // Sample data: 5 DPA-eligible South Bay homes from the "DPA Eligible Homes LA - Dec 2026" sheet (checked Dec 9, 2026)
 const HOMES = [
-  {address:"26103 Frampton Ave Unit D", city:"Harbor City", zip:"90710", price:475000, beds:2, baths:1.5, type:"Condo",
+  {address:"26103 Frampton Ave Unit D", city:"Harbor City", zip:"90710", price:475000, beds:2, baths:1.5, type:"Condo", hoa:395, downPaymentProgram:"LIPA",
    payment:"$4,180 - $4,400", featured:"LIPA",
    programs:["LIPA","MIPA","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
    note:"LIPA up to $161,000 (0% deferred)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bfa3c9af-0df6-4b17-aba0-a2301dd3af9f",
    photo:"", lat:33.78567854386, lng:-118.300010380622},
-  {address:"523 W 170th St", city:"Gardena", zip:"90248", price:895000, beds:3, baths:2, type:"House",
+  {address:"523 W 170th St", city:"Gardena", zip:"90248", price:895000, beds:3, baths:2, type:"House", hoa:0, downPaymentProgram:"MIPA",
    payment:"$7,360 - $7,560", featured:"MIPA",
    programs:["LIPA","MIPA","CalHFA MyHome","Zillow Home Loans FHA DPA","Chenoa Fund"],
    note:"MIPA up to $115,000 (0% deferred)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/bed76654-2798-4746-99c1-af9f073c6ddb",
    photo:"", lat:33.877036498701, lng:-118.282693464327},
-  {address:"25834 Pennsylvania Ave #8", city:"Lomita", zip:"90717", price:789000, beds:3, baths:2.5, type:"Townhome",
+  {address:"25834 Pennsylvania Ave #8", city:"Lomita", zip:"90717", price:789000, beds:3, baths:2.5, type:"Townhome", hoa:468,
    payment:"$6,830 - $7,140", featured:"LA County HOP",
    programs:["LA County HOP150","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
    note:"HOP up to $100,000 (lesser of $100K or 20%)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/4087a2dc-541b-4d78-91b9-c3f887885cbc",
    photo:"", lat:33.788333458423, lng:-118.325331426886},
-  {address:"2607 Nelson Ave", city:"Redondo Beach", zip:"90278", price:799999, beds:2, baths:1.5, type:"Townhome",
+  {address:"2607 Nelson Ave", city:"Redondo Beach", zip:"90278", price:799999, beds:2, baths:1.5, type:"Townhome", hoa:320,
    payment:"$6,770 - $7,080", featured:"CalHFA",
    programs:["CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
    note:"CalHFA MyHome ~$28,000 (3.5%)",
    ruuster:"https://itzsold.ruuster.com/agent/jerry-morales/listings/29d29dd4-9c61-4455-9022-56cc77788a40",
    photo:"", lat:33.874804647952, lng:-118.364106454063},
-  {address:"5244 W 142nd Pl", city:"Hawthorne", zip:"90250", price:799999, beds:3, baths:2, type:"House",
+  {address:"5244 W 142nd Pl", city:"Hawthorne", zip:"90250", price:799999, beds:3, baths:2, type:"House", hoa:0,
    payment:"$6,580 - $6,900", featured:"Lender Grant",
    programs:["Lender grant (BofA / U.S. Bank, up to $10,000)","CalHFA MyHome","GSFA Platinum","Zillow Home Loans FHA DPA","Chenoa Fund"],
    note:"BofA / U.S. Bank grants up to $10,000 (confirm address)",
@@ -112,6 +133,34 @@ const FILTERS = [
   {key:"CalHFA", label:"CalHFA", test:p=>p.startsWith("CalHFA")},
   {key:"Grant", label:"Lender Grant", test:p=>p.startsWith("Lender grant")}
 ];
+
+// ---- Rough monthly payment estimate -------------------------------------
+const RATE = 0.0733;            // 30-yr fixed interest rate. Update weekly.
+const LOAN_YEARS = 30;
+const TAX_RATE = 0.012;         // property tax, % of price per year
+const INS_RATE = 0.0035;        // homeowners insurance, % of price per year (houses)
+const INS_RATE_ATTACHED_HOA = 0.0015; // condos/townhomes with an HOA (master policy)
+// Max assistance used as the down payment for LIPA / MIPA homes (LAHD, 2026)
+const DPA_MAX = {LIPA: 161000, MIPA: 115000};
+// All other homes: 100% financing (loan = price)
+
+function downPayment(h){
+  const cap = DPA_MAX[h.downPaymentProgram];
+  if (!cap) return 0;
+  return h.dpShare ? Math.min(cap, h.price * h.dpShare) : Math.min(cap, h.price);
+}
+function monthlyPI(loan){
+  const r = RATE/12, n = LOAN_YEARS*12;
+  return loan * r / (1 - Math.pow(1+r, -n));
+}
+function estPayment(h){
+  const loan = h.price - downPayment(h);
+  const attached = /condo|townho/i.test(h.type) && h.hoa > 0;
+  const ins = h.price * (attached ? INS_RATE_ATTACHED_HOA : INS_RATE) / 12;
+  const total = monthlyPI(loan) + h.price * TAX_RATE / 12 + ins + (h.hoa || 0);
+  return Math.round(total / 50) * 50;
+}
+HOMES.forEach(h => { h.estPay = estPayment(h); });
 
 const money = n => "$" + n.toLocaleString("en-US");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -138,7 +187,7 @@ function card(h){
     <div class="price">${money(h.price)}</div>
     <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${h.zip}</div>
     <div class="facts">${h.beds} bd &middot; ${h.baths} ba &middot; ${esc(h.type)}</div>
-    <div class="pay"><b>Est. monthly payment:</b> ${esc(h.payment)}</div>
+    <div class="pay">Est. payment ~${money(h.estPay)}/mo</div>
     <div class="label">Eligible programs</div>
     <div class="tags">${tags}</div>
     <a class="btn" href="${esc(h.ruuster)}" target="_blank" rel="noopener">View Home Details</a>
@@ -162,34 +211,66 @@ window.addEventListener("resize", ()=>map.invalidateSize());
 const legend = L.control({position:"bottomleft"});
 legend.onAdd = () => {
   const d = L.DomUtil.create("div","legend");
-  d.innerHTML = "<b>Pin color (featured program)</b>" + Object.entries(COLORS).map(([k,c])=>`<div><i style="background:${c}"></i>${k}</div>`).join("");
+  d.innerHTML = "<span class='lt'>Pin color (featured program)</span>" + Object.entries(COLORS).map(([k,c])=>`<div><i style="background:${c}"></i>${k}</div>`).join("");
   return d;
 };
 legend.addTo(map);
+// keep the legend from covering an open popup on small screens
+const legendEl = legend.getContainer();
+map.on("popupopen", ()=>{ if (window.innerWidth <= 600) legendEl.style.display = "none"; });
+map.on("popupclose", ()=>{ legendEl.style.display = ""; });
 
 // filters
 const sel = document.getElementById("prog");
 FILTERS.forEach(f=>{ const o=document.createElement("option"); o.value=f.key; o.textContent=f.label; sel.appendChild(o); });
 const q = document.getElementById("q");
+// max monthly payment filter
+const payRange = document.getElementById("paymax");
+const payNum = document.getElementById("paynum");
+const payAny = document.getElementById("payany");
+let payLimit = null; // null = Any
+function setPayLimit(v, fromAny){
+  if (fromAny || v === null || isNaN(v)) { payLimit = null; payAny.classList.add("on"); payAny.setAttribute("aria-pressed","true"); }
+  else {
+    v = Math.max(2000, Math.min(10000, Math.round(v/250)*250));
+    payLimit = v; payRange.value = v; payNum.value = v;
+    payAny.classList.remove("on"); payAny.setAttribute("aria-pressed","false");
+  }
+  apply();
+}
+payRange.addEventListener("input", ()=>setPayLimit(+payRange.value));
+payNum.addEventListener("change", ()=>setPayLimit(payNum.value === "" ? null : +payNum.value));
+payAny.addEventListener("click", ()=>{
+  if (payLimit === null) return;
+  setPayLimit(null, true);
+});
+
 function apply(){
   const text = q.value.trim().toLowerCase();
   const f = FILTERS.find(x=>x.key===sel.value);
   let shown = 0; const vis = [];
   HOMES.forEach((h,i)=>{
     const hay = `${h.address} ${h.city} ${h.zip}`.toLowerCase();
-    const ok = (!text || hay.includes(text)) && (!f || h.programs.some(f.test));
+    const ok = (!text || hay.includes(text)) && (!f || h.programs.some(f.test))
+      && (payLimit === null || h.estPay <= payLimit);
     if (ok){ if(!map.hasLayer(markers[i])) markers[i].addTo(map); shown++; vis.push([h.lat,h.lng]); }
     else { if(map.hasLayer(markers[i])) map.removeLayer(markers[i]); }
   });
-  document.getElementById("count").textContent = `${shown} of ${HOMES.length} homes shown`;
+  document.getElementById("count").textContent = `${shown} of ${HOMES.length} homes`;
   if (vis.length) map.fitBounds(L.latLngBounds(vis), {padding:[50,50], maxZoom:14});
 }
 q.addEventListener("input", apply);
 sel.addEventListener("change", apply);
 apply();
 
-// For previews: ?open=N opens the Nth home's popup (0-based)
-const openIdx = new URLSearchParams(location.search).get("open");
+// disclaimer (rate comes from the RATE constant)
+document.getElementById("paydisc").textContent =
+  `Rough estimates at ${(RATE*100).toFixed(2)}% (30-yr fixed), incl. est. tax, insurance and HOA. Not a loan offer; actual payment varies.`;
+
+// For previews: ?open=N opens the Nth home's popup (0-based); ?pay=5000 sets the max monthly payment filter
+const params = new URLSearchParams(location.search);
+const openIdx = params.get("open");
+if (params.get("pay")) setPayLimit(+params.get("pay"));
 
 </script>
 </body>
