@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mark's Home Search Map | Jerry Morales Homes</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  :root{--navy:#0f2a4a;--gold:#c9a24d;--bg:#f5f7fa;--muted:#5b6b7c;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2733;background:var(--bg)}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{background:var(--navy);color:#fff;padding:12px 16px 10px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  header .sub{margin-top:3px;font-size:12.5px;color:#cfd8e3}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #e3e8ee}
+  .toolbar input,.toolbar select{font-size:14px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;outline:none}
+  .toolbar input{flex:1 1 220px;min-width:160px}
+  .toolbar select{flex:0 1 220px}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(15,42,74,.12)}
+  .count{font-size:13px;color:var(--muted);margin-left:auto}
+  #map{flex:1;min-height:300px}
+  footer{background:#fff;border-top:1px solid #e3e8ee;padding:8px 16px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+  /* pins */
+  .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .pin span{display:block;width:10px;height:10px;background:#fff;border-radius:50%;margin:6.5px}
+  .legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.6}
+
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .leaflet-tooltip.htip{font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px}
+  /* popup card */
+  .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden}
+  .leaflet-popup-content{margin:0;width:270px!important}
+  .card .photo{display:block;width:260px;max-width:100%;height:170px;margin:0 auto;background:#e8edf3}
+  .card .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .body{padding:10px 12px 12px}
+  .card .price{font-size:20px;font-weight:800;color:var(--navy)}
+  .card .addr{font-size:13.5px;font-weight:600;margin-top:2px}
+  .card .facts{font-size:12.5px;color:#3b4856;margin-top:6px}
+  .card .pay{font-size:12.5px;margin-top:4px}
+  .card .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-top:8px}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .tag{font-size:11px;padding:2px 7px;border-radius:10px;color:#fff;font-weight:600}
+  .tag.light{background:#eef2f6!important;color:#33414f}
+  .btn{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff!important;text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13.5px}
+  .btn:hover{background:#1b3f6b}
+  .payfilter{display:flex;align-items:center;gap:8px;flex:1 1 100%;font-size:13px;color:#1d2733}
+  .payfilter label{font-weight:600;white-space:nowrap}
+  .legend .lt{display:block;margin-bottom:2px;font-size:12.5px;font-weight:700}
+  .payfilter input[type=range]{flex:1 1 0;width:0;min-width:50px;max-width:280px;accent-color:var(--navy);margin:0}
+  .payfilter .numwrap{display:flex;align-items:center;border:1px solid #cfd6de;border-radius:8px;padding:0 6px;background:#fff}
+  .payfilter .numwrap span{color:var(--muted);font-size:14px}
+  .payfilter input[type=number]{width:78px;border:0!important;padding:8px 2px!important;flex:0 0 auto!important;min-width:0!important;font-size:14px;-moz-appearance:textfield}
+  .payfilter input[type=number]::-webkit-outer-spin-button,.payfilter input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .payfilter .any{flex:0 0 auto;font-weight:600;color:var(--navy);cursor:pointer;border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:8px 10px;font-size:13px}
+  .payfilter .any.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .card .pay{font-size:14px;font-weight:700;color:var(--navy);margin-top:6px}
+  .scn{width:100%;border-collapse:collapse;margin-top:3px;font-size:12.5px;line-height:1.3}
+  .scn td{padding:3px 0;border-bottom:1px solid #eef1f5;vertical-align:baseline}
+  .scn td.amt{text-align:right;white-space:nowrap;font-weight:700;color:var(--navy);padding-left:6px}
+  .scn td.base{color:var(--muted);font-style:italic}
+  .scn tr.best td{font-weight:700}
+  .scn .ast{color:var(--muted);font-weight:400;white-space:nowrap}
+  @media (max-width:600px){
+    header h1{font-size:17px}
+    .toolbar{padding:8px 10px}
+    .count{width:auto;margin-left:auto}
+    .payfilter{gap:6px;font-size:12.5px}
+    .payfilter label{font-size:12.5px}
+    .payfilter input[type=range]{max-width:none}
+    .payfilter .any{padding:7px 8px}
+    .leaflet-popup-content{width:250px!important}
+    .scn{font-size:12px}
+    footer{font-size:10.5px}
+  }
+  /* ---- Mobile (max-width 600px): compact chrome, tall map, bottom sheet instead of Leaflet popups ---- */
+  #sheet{display:none}
+  @media (max-width:600px){
+    header{padding:6px 12px 5px}
+    header h1{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    header .sub{display:none}
+    .toolbar{padding:6px 8px;gap:6px}
+    .toolbar{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px}
+    .toolbar input[type=search]{min-width:0;width:100%}
+    .toolbar select{min-width:0;width:100%}
+    .toolbar .payfilter{grid-column:1 / -1}
+    .toolbar .count{display:none}
+    .toolbar input,.toolbar select{padding:6px 8px;font-size:13px}
+    .count{font-size:11.5px}
+    .payfilter{gap:6px}
+    .payfilter .numwrap{padding:0 4px}
+    .payfilter input[type=number]{width:64px;padding:5px 2px!important}
+    .payfilter .any{padding:5px 8px}
+    #map{min-height:66vh;min-height:66dvh}
+    footer{padding:3px 10px;font-size:9px;line-height:1.25}
+    footer .brk{display:block}
+    .leaflet-popup{display:none!important}
+    #sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:1200;max-height:55%;
+      background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.28);overflow:hidden}
+    #sheet[hidden]{display:none!important}
+    #sheet .sheet-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    #sheet .sheet-x{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;
+      background:rgba(15,42,74,.85);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer}
+    #sheet .card .photo{width:100%;height:120px;margin:0}
+    #sheet .card .body{padding:8px 12px 12px}
+    #sheet .card .facts{margin-top:3px}
+    #sheet .card .label{margin-top:5px}
+    #sheet .scn td{padding:2px 0}
+    #sheet .btn{margin-top:8px;padding:8px 10px}
+    #sheet .card .price{font-size:18px}
+  }
+  .mapwrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  .mapwrap #map{flex:1}
+
+  /* ---- Mark's map additions ---- */
+  .cat{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:10px;margin-top:6px}
+  .cat.pending{background:#fff!important;color:#b45309;border:1.5px solid #d97706}
+  .card .brk{width:100%;border-collapse:collapse;margin-top:3px;font-size:12px;color:#3b4856}
+  .card .brk td{padding:1.5px 0}
+  .card .brk td.amt{text-align:right;white-space:nowrap}
+  .card .brk tr.tot td{border-top:1px solid #dde3ea;font-weight:700;color:var(--navy);padding-top:3px}
+  .card .assume{font-size:10px;color:var(--muted);line-height:1.35;margin-top:6px}
+  .card .dist{font-size:12px;color:#3b4856;margin-top:2px}
+  .card .note{font-size:11px;color:#6b4b00;background:#fff7e0;border-radius:6px;padding:4px 7px;margin-top:6px}
+  .refpin{display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+  .refpin .dot{width:24px;height:24px;border-radius:6px;background:#374151;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);
+    color:#fff;font-size:13px;line-height:19px;text-align:center;transform:rotate(45deg)}
+  .refpin .dot b{display:block;transform:rotate(-45deg);font-weight:700}
+  .leaflet-tooltip.reftip{background:#374151;color:#fff;border:0;font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .leaflet-tooltip.reftip:before{border-top-color:#374151}
+  .legend .refsq{display:inline-block;width:11px;height:11px;background:#374151;transform:rotate(45deg);margin:0 7px 0 1px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .legend .sq{display:inline-block;width:10px;height:10px;background:#fff;border:1.5px solid #d97706;margin-right:6px;vertical-align:-1px}
+  @media (max-width:600px){
+    .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .legend{font-size:11px;line-height:1.5;padding:6px 8px}
+    #sheet{max-height:72%}
+    .card .assume{font-size:9.5px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Mark's Home Search Map</h1>
+    <div class="sub">San Fernando Valley homes from your home search sheet &middot; tap or click a pin for details, estimated payment with LIPA and the listing page</div>
+  </header>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search by city, ZIP or address..." aria-label="Search by city, ZIP or address">
+    <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="mapwrap">
+  <div id="map"></div>
+  <div id="sheet" hidden role="dialog" aria-label="Home details">
+    <button type="button" class="sheet-x" id="sheetX" aria-label="Close">&times;</button>
+    <div class="sheet-scroll" id="sheetBody"></div>
+  </div>
+  </div>
+  <footer><div id="paydisc"></div><span class="brk">Jerry Morales | Kaminsky Real Estate Group at eXp Realty | DRE 01942052 | (310) 292-2590. Program eligibility must be confirmed with LAHD and a participating lender.</span></footer>
+</div>
+
+
+<script src="homes.js"></script>
+<script>
+const CATS = [
+  {key:"Houses", label:"Houses", color:"#1f6feb"},
+  {key:"Houses With an HOA", label:"Houses With an HOA", color:"#16a34a"},
+  {key:"Condos & Townhomes", label:"Condos & Townhomes", color:"#9333ea"},
+  {key:"Almost a Match", label:"Almost a Match", color:"#ea580c"},
+  {key:"Pending - Keep an Eye On", label:"Pending - Keep an Eye On", color:"#d97706"}
+];
+const COLOR = Object.fromEntries(CATS.map(c=>[c.key,c.color]));
+
+// ---- LIPA payment estimate (same scenario logic as the DPA homes map) ----
+const LIPA_ASSIST = 161000;     // LAHD LIPA down payment assistance
+const RATE = 0.0733;            // 30-yr fixed interest rate used on the DPA homes map
+const LOAN_YEARS = 30;
+const TAX_RATE = 0.012;         // property tax, % of price per year
+const INS_RATE = 0.0035;        // homeowners insurance, % of price per year (houses)
+const INS_RATE_ATTACHED_HOA = 0.0015; // condos/townhomes with an HOA (master policy)
+function assistance(price){ return Math.min(LIPA_ASSIST, price); }
+function monthlyPI(loan, years){
+  const r = RATE/12, n = (years || LOAN_YEARS)*12;
+  return loan <= 0 ? 0 : loan * r / (1 - Math.pow(1+r, -n));
+}
+function payment(h){
+  const a = assistance(h.price);
+  const loan = Math.max(0, h.price - a);
+  const attached = /condo|townho/i.test(h.type) && h.hoa > 0;
+  const pi = monthlyPI(loan);
+  const tax = h.price * TAX_RATE / 12;
+  const ins = h.price * (attached ? INS_RATE_ATTACHED_HOA : INS_RATE) / 12;
+  const hoa = h.hoa || 0;
+  return {assist:a, loan, pi, tax, ins, hoa, total: pi + tax + ins + hoa};
+}
+HOMES.forEach(h => { h.pay = payment(h); h.estPay = h.pay.total; });
+
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const num = n => (n === null || n === undefined || n === "") ? "" : (+n % 1 === 0 ? String(+n) : String(+n));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const map = L.map("map", {scrollWheelZoom:true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+function pinIcon(h){
+  const pending = h.tab === "Pending - Keep an Eye On";
+  const style = pending ? `background:#fff;border-color:${COLOR[h.tab]}` : `background:${COLOR[h.tab]}`;
+  const dot = pending ? `background:${COLOR[h.tab]}` : "";
+  return L.divIcon({className:"", html:`<div class="pin" style="${style}"><span style="${dot}"></span></div>`,
+    iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-22], tooltipAnchor:[0,-26]});
+}
+
+function card(h){
+  const p = h.pay;
+  const pending = h.tab === "Pending - Keep an Eye On";
+  const catStyle = pending ? "" : `background:${COLOR[h.tab]}`;
+  const facts = [`${num(h.beds)} bd`, `${num(h.baths)} ba`, esc(h.type)];
+  if (h.sqft) facts.push(`${Math.round(h.sqft).toLocaleString("en-US")} sq ft`);
+  facts.push(h.hoa > 0 ? `HOA ${money(h.hoa)}/mo` : "No HOA");
+  const dist = [];
+  if (h.miColfax !== null && h.miColfax !== "") dist.push(`Colfax Elementary ${h.miColfax} mi`);
+  if (h.miNoHo !== null && h.miNoHo !== "") dist.push(`North Hollywood High ${h.miNoHo} mi`);
+  if (h.driveKCRW) dist.push(`KCRW drive ${esc(h.driveKCRW)}`);
+  const btn = h.ruuster ? "View Home Details" : "View Listing";
+  return `<div class="card"><div class="body">
+    <div class="price">${money(h.price)}</div>
+    <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${esc(h.zip)}</div>
+    <div><span class="cat${pending ? " pending" : ""}" style="${catStyle}">${esc(h.tab)}</span>${h.status ? ` <span class="cat pending">${esc(h.status)}</span>` : ""}</div>
+    <div class="facts">${facts.join(" &middot; ")}</div>
+    <div class="label">Est. monthly payment with LIPA (${money(p.assist)} assistance)</div>
+    <div class="pay">~${money(p.total)}/mo</div>
+    <table class="brk">
+      <tr><td>Principal &amp; interest (loan ${money(p.loan)})</td><td class="amt">${money(p.pi)}</td></tr>
+      <tr><td>Property tax</td><td class="amt">${money(p.tax)}</td></tr>
+      <tr><td>Insurance</td><td class="amt">${money(p.ins)}</td></tr>
+      <tr><td>HOA</td><td class="amt">${money(p.hoa)}</td></tr>
+      <tr class="tot"><td>Estimated total</td><td class="amt">${money(p.total)}/mo</td></tr>
+    </table>
+    ${dist.length ? `<div class="label">Distances (from your sheet)</div><div class="dist">${dist.join("<br>")}</div>` : ""}
+    ${h.inLA ? "" : `<div class="note">This home is outside City of LA limits on your sheet. LIPA is a City of LA program, so the LIPA payment is shown for comparison only.</div>`}
+    <a class="btn" href="${esc(h.link)}" target="_blank" rel="noopener">${btn}</a>
+    <div class="assume">Estimate only, not a loan offer. Assumes a 30-yr fixed loan at ${(RATE*100).toFixed(2)}%, $${LIPA_ASSIST.toLocaleString("en-US")} LAHD LIPA assistance used toward the down payment (0% deferred second loan, no monthly payment), property tax at ${(TAX_RATE*100).toFixed(2)}% of price per year, insurance at ${(INS_RATE*100).toFixed(2)}% (houses) or ${(INS_RATE_ATTACHED_HOA*100).toFixed(2)}% (condos/townhomes with an HOA) of price per year, plus HOA dues. Closing costs, buyer's own funds and mortgage insurance are not included. Actual payment, rate and LIPA eligibility depend on the lender, LAHD and program rules.</div>
+  </div></div>`;
+}
+
+const markers = HOMES.map(h=>{
+  const m = L.marker([h.lat,h.lng], {icon:pinIcon(h), title:h.address});
+  m.bindTooltip(`<b>${esc(h.address)}</b>, ${esc(h.city)}<br>${money(h.price)}`, {direction:"top", className:"htip"});
+  m.bindPopup(card(h), {maxWidth:290, minWidth:250, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]});
+  return m;
+});
+const cluster = L.markerClusterGroup({maxClusterRadius:50, disableClusteringAtZoom:16, chunkedLoading:true, spiderfyOnMaxZoom:true, showCoverageOnHover:false});
+cluster.addLayers(markers);
+map.addLayer(cluster);
+
+// reference pins: labeled places, not homes, not listings (no popup, no link)
+const refIcon = L.divIcon({className:"", html:`<div class="refpin"><div class="dot"><b>&#9733;</b></div></div>`,
+  iconSize:[24,24], iconAnchor:[12,12], tooltipAnchor:[0,-14]});
+// label directions chosen so nearby reference labels don't overlap (Colfax ES and NoHo HS are ~0.4 mi apart)
+const REF_DIR = {"Current Home":"top", "North Hollywood High":"bottom", "Colfax Elementary":"top", "KCRW":"top"};
+const REF_OFF = {"Current Home":[0,-2], "North Hollywood High":[0,14], "Colfax Elementary":[0,-2], "KCRW":[0,-2]};
+const refMarkers = REFS.map(r => L.marker([r.lat, r.lng], {icon:refIcon, interactive:true, keyboard:false, zIndexOffset:1000, title:r.name})
+  .bindTooltip(esc(r.name), {permanent:true, direction:REF_DIR[r.name] || "top", className:"reftip", offset:REF_OFF[r.name] || [0,-2]}).addTo(map));
+
+const allBounds = L.latLngBounds(HOMES.map(h=>[h.lat,h.lng]).concat(REFS.filter(r=>r.name!=="KCRW").map(r=>[r.lat,r.lng])));
+const params = new URLSearchParams(location.search);
+const openIdx = params.get("open");
+window.addEventListener("load", ()=>setTimeout(()=>{
+    map.invalidateSize();
+    map.fitBounds(allBounds, {paddingTopLeft:[40,50], paddingBottomRight:[40,30], animate:false});
+    if (openIdx !== null && markers[+openIdx]) cluster.zoomToShowLayer(markers[+openIdx], ()=>{ if (isMobile()) openSheet(HOMES[+openIdx]); else markers[+openIdx].openPopup(); });
+  }, 300));
+window.addEventListener("resize", ()=>map.invalidateSize());
+
+// legend
+const legend = L.control({position:"bottomleft"});
+legend.onAdd = () => {
+  const d = L.DomUtil.create("div","legend");
+  const cnt = k => HOMES.filter(h=>h.tab===k).length;
+  d.innerHTML = "<span class='lt'>Sheet category</span>" + CATS.map(c=>`<div>${c.key==="Pending - Keep an Eye On" ? `<span class="sq"></span>` : `<i style="background:${c.color}"></i>`}${esc(c.label)} (${cnt(c.key)})</div>`).join("")
+    + `<div style="margin-top:3px"><span class="refsq"></span>Reference place (not a home)</div>`;
+  return d;
+};
+legend.addTo(map);
+const legendEl = legend.getContainer();
+
+// filters
+const sel = document.getElementById("cat");
+CATS.forEach(c=>{ const o=document.createElement("option"); o.value=c.key; o.textContent=`${c.label} (${HOMES.filter(h=>h.tab===c.key).length})`; sel.appendChild(o); });
+const q = document.getElementById("q");
+function apply(){
+  const text = q.value.trim().toLowerCase();
+  let shown = 0; const vis = [];
+  HOMES.forEach((h,i)=>{
+    const hay = `${h.address} ${h.city} ${h.zip} ${h.type}`.toLowerCase();
+    const ok = (!text || hay.includes(text)) && (!sel.value || h.tab === sel.value);
+    if (ok){ if(!cluster.hasLayer(markers[i])) cluster.addLayer(markers[i]); shown++; vis.push([h.lat,h.lng]); }
+    else { if(cluster.hasLayer(markers[i])) cluster.removeLayer(markers[i]); }
+  });
+  document.getElementById("count").textContent = `${shown} of ${HOMES.length} homes`;
+  if (vis.length && (text || sel.value)) map.fitBounds(L.latLngBounds(vis), {padding:[50,50], maxZoom:14});
+}
+q.addEventListener("input", apply);
+sel.addEventListener("change", apply);
+apply();
+
+// ---- Mobile bottom sheet (max-width 600px) replaces Leaflet popups ----
+const sheet = document.getElementById("sheet");
+const sheetBody = document.getElementById("sheetBody");
+const isMobile = () => window.matchMedia("(max-width: 600px)").matches;
+function openSheet(h){
+  sheetBody.innerHTML = card(h);
+  sheetBody.scrollTop = 0;
+  sheet.hidden = false;
+  legendEl.style.display = "none";
+}
+function closeSheet(){
+  if (sheet.hidden) return;
+  sheet.hidden = true; sheetBody.innerHTML = "";
+  legendEl.style.display = "";
+}
+document.getElementById("sheetX").addEventListener("click", e => { e.stopPropagation(); closeSheet(); });
+["click","dblclick","mousedown","touchstart","touchmove","wheel","pointerdown"].forEach(ev =>
+  sheet.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
+markers.forEach((m,i) => {
+  m.on("click", () => { if (isMobile()) { map.closePopup(); openSheet(HOMES[i]); } });
+  m.on("tooltipopen", () => { if (isMobile()) m.closeTooltip(); });
+});
+map.on("click", () => { if (isMobile()) closeSheet(); });
+map.on("popupopen", e => {
+  if (isMobile()) { map.closePopup(); return; }
+});
+window.addEventListener("resize", () => { if (!isMobile()) closeSheet(); map.invalidateSize(); });
+const popupOpts = {maxWidth:290, minWidth:250, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]};
+function syncPopups(){
+  const mob = isMobile();
+  markers.forEach((m,i) => {
+    if (mob) { if (m.getPopup()) m.unbindPopup(); }
+    else if (!m.getPopup()) m.bindPopup(card(HOMES[i]), popupOpts);
+  });
+}
+syncPopups();
+let wasMobile = isMobile();
+window.addEventListener("resize", () => { if (isMobile() !== wasMobile) { wasMobile = isMobile(); syncPopups(); } });
+
+document.getElementById("paydisc").textContent =
+  `Payments are estimates only, with $${LIPA_ASSIST.toLocaleString("en-US")} LAHD LIPA assistance at ${(RATE*100).toFixed(2)}% (30-yr fixed), incl. est. tax, insurance and HOA. Not a loan offer; actual payment varies. LIPA eligibility depends on buyer income, City of LA location and program rules.`;
+</script>
+</body>
+</html>
