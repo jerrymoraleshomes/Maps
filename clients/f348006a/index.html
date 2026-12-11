@@ -184,8 +184,9 @@ const TAX_RATE = 0.012;         // property tax, % of price per year
 const INS_RATE = 0.0035;        // homeowners insurance, % of price per year (houses)
 const INS_RATE_ATTACHED_HOA = 0.0015; // condos/townhomes with an HOA (master policy)
 function assistance(price){ return Math.min(LIPA_ASSIST, price); }
-function monthlyPI(loan, years){
-  const r = RATE/12, n = (years || LOAN_YEARS)*12;
+const BUYDOWN_RATES = [0.06, 0.055]; // example rate buydown scenarios
+function monthlyPI(loan, years, rate){
+  const r = (rate || RATE)/12, n = (years || LOAN_YEARS)*12;
   return loan <= 0 ? 0 : loan * r / (1 - Math.pow(1+r, -n));
 }
 function payment(h){
@@ -196,7 +197,8 @@ function payment(h){
   const tax = h.price * TAX_RATE / 12;
   const ins = h.price * (attached ? INS_RATE_ATTACHED_HOA : INS_RATE) / 12;
   const hoa = h.hoa || 0;
-  return {assist:a, loan, pi, tax, ins, hoa, total: pi + tax + ins + hoa};
+  const buydowns = BUYDOWN_RATES.map(rt => { const bpi = monthlyPI(loan, LOAN_YEARS, rt); return {rate:rt, pi:bpi, total:bpi + tax + ins + hoa}; });
+  return {assist:a, loan, pi, tax, ins, hoa, total: pi + tax + ins + hoa, buydowns};
 }
 HOMES.forEach(h => { h.pay = payment(h); h.estPay = h.pay.total; });
 
@@ -244,10 +246,15 @@ function card(h){
       <tr><td>HOA</td><td class="amt">${money(p.hoa)}</td></tr>
       <tr class="tot"><td>Estimated total</td><td class="amt">${money(p.total)}/mo</td></tr>
     </table>
+    <div class="label">If we buy down the rate (examples)</div>
+    <table class="brk">
+      <tr><td>At ${(RATE*100).toFixed(2)}% (above)</td><td class="amt">${money(p.total)}/mo</td></tr>
+      ${p.buydowns.map(b => `<tr><td>At ${(b.rate*100).toFixed(1)}% (P&amp;I ${money(b.pi)})</td><td class="amt">${money(b.total)}/mo <span style="color:#1a7f37">(save ${money(p.total - b.total)})</span></td></tr>`).join("")}
+    </table>
     ${dist.length ? `<div class="label">Distances (from your sheet)</div><div class="dist">${dist.join("<br>")}</div>` : ""}
     ${h.inLA ? "" : `<div class="note">This home is outside City of LA limits on your sheet. LIPA is a City of LA program, so the LIPA payment is shown for comparison only.</div>`}
     <a class="btn" href="${esc(h.link)}" target="_blank" rel="noopener">${btn}</a>
-    <div class="assume">Estimate only, not a loan offer. Assumes a 30-yr fixed loan at ${(RATE*100).toFixed(2)}%, $${LIPA_ASSIST.toLocaleString("en-US")} LAHD LIPA assistance used toward the down payment (0% deferred second loan, no monthly payment), property tax at ${(TAX_RATE*100).toFixed(2)}% of price per year, insurance at ${(INS_RATE*100).toFixed(2)}% (houses) or ${(INS_RATE_ATTACHED_HOA*100).toFixed(2)}% (condos/townhomes with an HOA) of price per year, plus HOA dues. Closing costs, buyer's own funds and mortgage insurance are not included. Actual payment, rate and LIPA eligibility depend on the lender, LAHD and program rules.</div>
+    <div class="assume">Estimate only, not a loan offer. Assumes a 30-yr fixed loan at ${(RATE*100).toFixed(2)}%, $${LIPA_ASSIST.toLocaleString("en-US")} LAHD LIPA assistance used toward the down payment (0% deferred second loan, no monthly payment), property tax at ${(TAX_RATE*100).toFixed(2)}% of price per year, insurance at ${(INS_RATE*100).toFixed(2)}% (houses) or ${(INS_RATE_ATTACHED_HOA*100).toFixed(2)}% (condos/townhomes with an HOA) of price per year, plus HOA dues. Buydown examples at 6.0% and 5.5% are illustrations only; a buydown has a cost (often paid by seller credits) and availability depends on the lender. Closing costs, buyer's own funds and mortgage insurance are not included. Actual payment, rate and LIPA eligibility depend on the lender, LAHD and program rules.</div>
   </div></div>`;
 }
 
