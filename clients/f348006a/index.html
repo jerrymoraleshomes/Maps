@@ -292,7 +292,7 @@ const legend = L.control({position:"bottomleft"});
 legend.onAdd = () => {
   const d = L.DomUtil.create("div","legend");
   const cnt = k => HOMES.filter(h=>h.tab===k).length;
-  d.innerHTML = "<span class='lt'>Sheet category</span>" + CATS.map(c=>`<div>${c.key==="Pending - Keep an Eye On" ? `<span class="sq"></span>` : `<i style="background:${c.color}"></i>`}${esc(c.label)} (${cnt(c.key)})</div>`).join("")
+  d.innerHTML = "<span class='lt'>Sheet category</span>" + CATS.filter(c=>cnt(c.key)>0).map(c=>`<div>${c.key==="Pending - Keep an Eye On" ? `<span class="sq"></span>` : `<i style="background:${c.color}"></i>`}${esc(c.label)} (${cnt(c.key)})</div>`).join("")
     + `<div style="margin-top:3px"><span class="refsq"></span>Reference place (not a home)</div>`;
   return d;
 };
@@ -301,7 +301,7 @@ const legendEl = legend.getContainer();
 
 // filters
 const sel = document.getElementById("cat");
-CATS.forEach(c=>{ const o=document.createElement("option"); o.value=c.key; o.textContent=`${c.label} (${HOMES.filter(h=>h.tab===c.key).length})`; sel.appendChild(o); });
+CATS.filter(c=>HOMES.some(h=>h.tab===c.key)).forEach(c=>{ const o=document.createElement("option"); o.value=c.key; o.textContent=`${c.label} (${HOMES.filter(h=>h.tab===c.key).length})`; sel.appendChild(o); });
 const q = document.getElementById("q");
 function apply(){
   const text = q.value.trim().toLowerCase();
