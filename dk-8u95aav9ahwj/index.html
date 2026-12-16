@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Expireds Door-Knock Map: South Bay, 90045 &amp; 90047 | Internal</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  :root{--navy:#0f2a4a;--gold:#c9a24d;--bg:#f5f7fa;--muted:#5b6b7c;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2733;background:var(--bg)}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{background:var(--navy);color:#fff;padding:12px 16px 10px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  header .sub{margin-top:3px;font-size:12.5px;color:#cfd8e3}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #e3e8ee}
+  .toolbar input[type=search],.toolbar select{font-size:14px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;outline:none}
+  .toolbar input[type=search]{flex:1 1 200px;min-width:150px}
+  .toolbar select{flex:0 1 240px}
+  .toolbar label.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .toolbar input[type=checkbox]{width:18px;height:18px;accent-color:var(--navy);margin:0}
+  .tbtn{font-size:13.5px;font-weight:700;padding:8px 12px;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer}
+  .tbtn.on{background:var(--navy);color:#fff}
+  .count{font-size:13px;color:var(--muted);margin-left:auto;white-space:nowrap}
+  .count b{color:var(--navy)}
+  .main{flex:1;min-height:0;display:flex}
+  .mapwrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  .mapwrap #map{flex:1}
+  #list{width:370px;flex:0 0 370px;overflow-y:auto;background:#fff;border-left:1px solid #e3e8ee;-webkit-overflow-scrolling:touch}
+  .grp{position:sticky;top:0;background:#eef2f6;color:var(--navy);font-weight:700;font-size:12.5px;padding:6px 12px;border-bottom:1px solid #e3e8ee;z-index:1}
+  .item{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #eef1f5;align-items:flex-start}
+  .item.sel{background:#fff8e6}
+  .item.done .txt{opacity:.55}
+  .item input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--navy);flex:0 0 auto;cursor:pointer}
+  .item .txt{flex:1;min-width:0;cursor:pointer}
+  .item .a{font-weight:700;font-size:14px}
+  .item .o{font-size:13px}
+  .item .m{font-size:12px;color:var(--muted);margin-top:1px}
+  .item .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+  .item textarea{width:100%;margin-top:5px;min-height:32px;font:inherit;font-size:13px;padding:5px 7px;border:1px solid #cfd6de;border-radius:6px;resize:vertical}
+  footer{background:#fff;border-top:1px solid #e3e8ee;padding:6px 16px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+  /* pins (same teardrop as the client maps) */
+  .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .pin span{display:block;width:10px;height:10px;background:#fff;border-radius:50%;margin:6.5px}
+  .legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.6}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .legend .lt{display:block;margin-bottom:2px;font-size:12.5px;font-weight:700}
+  .leaflet-tooltip.htip{font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px}
+  /* popup card */
+  .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden}
+  .leaflet-popup-content{margin:0;width:280px!important}
+  .card .body{padding:10px 12px 12px}
+  .card .price{font-size:19px;font-weight:800;color:var(--navy)}
+  .card .price small{font-size:11px;font-weight:600;color:var(--muted);margin-left:4px}
+  .card .addr{font-size:13.5px;font-weight:600;margin-top:2px}
+  .card .owner{font-size:13.5px;margin-top:3px}
+  .card .facts{font-size:12.5px;color:#3b4856;margin-top:4px}
+  .cat{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:10px;margin-top:6px}
+  .cat.done{background:#6b7280!important}
+  .btn{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff!important;text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13.5px}
+  .btn:hover{background:#1b3f6b}
+  .card label.k{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;cursor:pointer}
+  .card label.k input{width:20px;height:20px;accent-color:var(--navy);margin:0}
+  .card textarea{width:100%;margin-top:6px;min-height:48px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid #cfd6de;border-radius:6px;resize:vertical}
+  /* mobile bottom sheet */
+  #sheet{display:none}
+  @media (max-width:800px){
+    header{padding:7px 12px 6px}
+    header h1{font-size:15px}
+    header .sub{display:none}
+    .toolbar{padding:6px 8px;gap:6px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+    .toolbar input[type=search],.toolbar select{min-width:0;width:100%;padding:7px 8px;font-size:14px}
+    .toolbar .row2{grid-column:1 / -1;display:flex;align-items:center;gap:10px}
+    .toolbar .count{margin-left:auto;font-size:12.5px}
+    .main{flex-direction:column}
+    #list{display:none;width:100%;flex:1 1 auto;border-left:0}
+    body.showlist #list{display:block}
+    body.showlist .mapwrap{display:none}
+    #map{min-height:60vh;min-height:60dvh}
+    footer{padding:3px 10px;font-size:10px}
+    .legend{font-size:11px;line-height:1.5;padding:6px 8px}
+    .leaflet-popup{display:none!important}
+    #sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:1200;max-height:75%;
+      background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.28);overflow:hidden}
+    #sheet[hidden]{display:none!important}
+    #sheet .sheet-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    #sheet .sheet-x{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;
+      background:rgba(15,42,74,.85);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer}
+    #sheet .card .body{padding:10px 12px 14px}
+    #sheet .card textarea{font-size:16px}
+  }
+  @media (min-width:801px){ .toolbar .row2{display:contents} #listBtn{display:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Expireds Door-Knock Map: South Bay, 90045 &amp; 90047</h1>
+    <div class="sub">Internal use only &middot; tap or click a pin for the owner, expired date, last list price and directions</div>
+  </header>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search owner, address or street..." aria-label="Search owner or address">
+    <select id="area" aria-label="Filter by city or zip"><option value="">All cities / zips</option></select>
+    <div class="row2">
+      <label class="chk"><input type="checkbox" id="hideDone"> Hide knocked</label>
+      <button type="button" class="tbtn" id="listBtn">List</button>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  <div class="main">
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div id="sheet" hidden role="dialog" aria-label="Expired home details">
+        <button type="button" class="sheet-x" id="sheetX" aria-label="Close">&times;</button>
+        <div class="sheet-scroll" id="sheetBody"></div>
+      </div>
+    </div>
+    <div id="list" aria-label="Route list"></div>
+  </div>
+  <footer>Internal use only. Knocked marks and notes are saved on this device only. Map data &copy; OpenStreetMap contributors.</footer>
+</div>
+
+<script>
+const HOMES = [{"id":"4853-w-116th-st-90250","owner":"Rafael Rodriquez","address":"4853 W 116th St","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"12/01/2026","price":1034152,"type":"2-unit multifamily","lat":33.929172,"lng":-118.362433},{"id":"4921-w-104th-st-90304","owner":"Bingli Mo","address":"4921 W 104Th St","city":"Inglewood","area":"Inglewood","zip":"90304","expired":"12/01/2026","price":710000,"type":"Single-family home","lat":33.941875,"lng":-118.363973},{"id":"1468-w-37th-90731","owner":"Lee Bolton","address":"1468 W 37th","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"11/28/2026","price":1809557,"type":"Single-family home","lat":33.715795,"lng":-118.309902},{"id":"519-w-athens-90044","owner":"Jerry Krajewski","address":"519 W Athens","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"11/24/2026","price":875753,"type":"2-unit multifamily","lat":33.921126,"lng":-118.283689},{"id":"14518-firmona-avenue-90260","owner":"Charles Alvarez","address":"14518 Firmona Avenue","city":"Lawndale","area":"Lawndale","zip":"90260","expired":"11/23/2026","price":749900,"type":"Single-family home","lat":33.899866,"lng":-118.357549},{"id":"320-w-220th-4-90745","owner":"Roshan Manandhar","address":"320 W 220th #4","city":"Carson","area":"Carson","zip":"90745","expired":"11/22/2026","price":0,"type":"Condo/townhome","lat":33.82798,"lng":-118.281967},{"id":"8315-west-blvd-90305","owner":"Mashairi Muir","address":"8315 West Blvd","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"11/19/2026","price":930700,"type":"Single-family home","lat":33.962533,"lng":-118.334777},{"id":"2054-mylitta-90249","owner":"Hareshkumar Solanki","address":"2054 Mylitta","city":"Gardena","area":"Gardena","zip":"90249","expired":"11/16/2026","price":856000,"type":"Condo/townhome","lat":33.902151,"lng":-118.315524},{"id":"505-agate-90277","owner":"David Chacko","address":"505 Agate","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"11/16/2026","price":1540800,"type":"Condo/townhome","lat":33.851924,"lng":-118.388302},{"id":"3500-w-manchester-boulevard-242-90305","owner":"Geraldine Anderson","address":"3500 W Manchester Boulevard #242","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"11/13/2026","price":536302,"type":"Single-family home","lat":33.960003,"lng":-118.332999},{"id":"6113-menlo-90044","owner":"David Lake","address":"6113 Menlo","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"11/13/2026","price":550000,"type":"Single-family home","lat":33.984455,"lng":-118.289309},{"id":"444-w-buckthorn-90301","owner":"Sergio Galindo","address":"444 W Buckthorn","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"11/07/2026","price":0,"type":"Single-family home","lat":33.953461,"lng":-118.362554},{"id":"757-daniel-freeman-cir-90301","owner":"Epameinondas Tsapekis","address":"757 Daniel Freeman Cir","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"11/06/2026","price":1147990,"type":"Condo/townhome","lat":33.96772,"lng":-118.345077},{"id":"8708-edmonton-place-90305","owner":"Benjamin Omoruyi","address":"8708 EDMONTON PLACE","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"11/05/2026","price":350000,"type":"Condo/townhome","lat":33.958232,"lng":-118.337629},{"id":"5748-morley-street-90045","owner":"Nagi Gabriel","address":"5748 Morley Street","city":"Los Angeles","area":"Los Angeles","zip":"90045","expired":"11/02/2026","price":0,"type":"3-unit multifamily","lat":33.953727,"lng":-118.382104},{"id":"1211-cabrillo-90501","owner":"Chieko Sonoyama","address":"1211 Cabrillo","city":"Torrance","area":"Torrance","zip":"90501","expired":"11/01/2026","price":380000,"type":"Condo/townhome","lat":33.835199,"lng":-118.314434},{"id":"26051-governor-90710","owner":"Erick Flores","address":"26051 Governor","city":"Harbor City","area":"Harbor City","zip":"90710","expired":"11/01/2026","price":0,"type":"2-unit multifamily","lat":33.786367,"lng":-118.307679},{"id":"1414-sea-lane-90732","owner":"Victor Morante","address":"1414 Sea Lane","city":"San Pedro","area":"San Pedro","zip":"90732","expired":"10/31/2026","price":901468,"type":"Condo/townhome","lat":33.76675,"lng":-118.304597},{"id":"1152-w-24th-st-90731","owner":"Debbie Anaya","address":"1152 W. 24th St.","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"10/30/2026","price":1895000,"type":"4-unit multifamily","lat":33.722536,"lng":-118.30239},{"id":"1010-e-67th-street-90302","owner":"Bertha Jackson","address":"1010 E 67th Street","city":"Inglewood","area":"Inglewood","zip":"90302","expired":"10/29/2026","price":1250000,"type":"2-unit multifamily","lat":33.976851,"lng":-118.338463},{"id":"22318-lily-ct-90502","owner":"Paul Maloney","address":"22318 Lily Ct","city":"Torrance","area":"Torrance","zip":"90502","expired":"10/28/2026","price":0,"type":"Condo/townhome","lat":33.823845,"lng":-118.298364},{"id":"25323-bayside-90710","owner":"Mandeep Singh","address":"25323 Bayside","city":"Harbor City","area":"Harbor City","zip":"90710","expired":"10/24/2026","price":692000,"type":"Possessory Interest","lat":33.793943,"lng":-118.291642},{"id":"22040-normandie-90502","owner":"Sophie Miranda","address":"22040 Normandie","city":"Torrance","area":"Torrance","zip":"90502","expired":"10/23/2026","price":995000,"type":"Single-family home","lat":33.827591,"lng":-118.29912},{"id":"22102-normandie-90502","owner":"Ellen Samson","address":"22102 Normandie","city":"Torrance","area":"Torrance","zip":"90502","expired":"10/21/2026","price":1995000,"type":"3-unit multifamily","lat":33.82687,"lng":-118.299118},{"id":"456-ocean-view-90254","owner":"Hilda Baghdasarians","address":"456 Ocean View","city":"Hermosa Beach","area":"Hermosa Beach","zip":"90254","expired":"10/21/2026","price":0,"type":"2-unit multifamily","lat":33.858372,"lng":-118.390047},{"id":"618-vincent-park-90277","owner":"James Mccrary","address":"618 Vincent Park","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"10/17/2026","price":1900452,"type":"2-unit multifamily","lat":33.844135,"lng":-118.384206},{"id":"664-calle-miramar-90277","owner":"Doriangelo Calderan","address":"664 Calle Miramar","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"10/15/2026","price":0,"type":"Single-family home","lat":33.811657,"lng":-118.382062},{"id":"123-e-oak-avenue-306-90245","owner":"Hugh Mccaffrey","address":"123 E Oak Avenue #306","city":"El Segundo","area":"El Segundo","zip":"90245","expired":"10/11/2026","price":420000,"type":"Condo/townhome","lat":33.926079,"lng":-118.415625},{"id":"16962-brighton-90247","owner":"Marisela Estrada","address":"16962 Brighton","city":"Gardena","area":"Gardena","zip":"90247","expired":"10/08/2026","price":0,"type":"3-unit multifamily","lat":33.877114,"lng":-118.301475},{"id":"2121-w-70th-90047","owner":"Joseph Lincoln","address":"2121 W 70th","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"10/07/2026","price":719000,"type":"Single-family home","lat":33.976447,"lng":-118.316274},{"id":"1929-w-146th-90249","owner":"Gloria Dominguez","address":"1929 W 146th","city":"Gardena","area":"Gardena","zip":"90249","expired":"10/04/2026","price":460000,"type":"Condo/townhome","lat":33.899072,"lng":-118.312028},{"id":"2211-barbour-court-90731","owner":"Carlos Guillen","address":"2211 Barbour Court","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"10/04/2026","price":920000,"type":"Single-family home","lat":33.724087,"lng":-118.286925},{"id":"622-w-91st-90044","owner":"Arnold Sanchez","address":"622 W 91st","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"10/04/2026","price":844286,"type":"2-unit multifamily","lat":33.954119,"lng":-118.285295},{"id":"1516-w-222nd-90501","owner":"Marcus Turner","address":"1516 W 222nd","city":"Torrance","area":"Torrance","zip":"90501","expired":"10/03/2026","price":609000,"type":"Single-family home","lat":33.825608,"lng":-118.304226},{"id":"2500-armour-lane-90278","owner":"Richard Bright","address":"2500 Armour Lane","city":"Redondo Beach","area":"Redondo Beach","zip":"90278","expired":"10/02/2026","price":1050000,"type":"Single-family home","lat":33.859032,"lng":-118.364826},{"id":"2510-carnegie-lane-90278","owner":"David Beaupre","address":"2510 Carnegie Lane","city":"Redondo Beach","area":"Redondo Beach","zip":"90278","expired":"10/02/2026","price":1566217,"type":"3-unit multifamily","lat":33.870895,"lng":-118.366124},{"id":"10950-penney-90303","owner":"Alfred Mims","address":"10950 Penney","city":"Inglewood","area":"Inglewood","zip":"90303","expired":"10/01/2026","price":706231,"type":"Single-family home","lat":33.936161,"lng":-118.32112},{"id":"1519-w-69th-90047","owner":"Levert Hubbard","address":"1519 W 69th","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"10/01/2026","price":677604,"type":"Single-family home","lat":33.977055,"lng":-118.302869},{"id":"6039-w-76th-street-90045","owner":"Makx Ripoll","address":"6039 W 76th Street","city":"Los Angeles","area":"Los Angeles","zip":"90045","expired":"10/01/2026","price":2544635,"type":"Single-family home","lat":33.972251,"lng":-118.39044},{"id":"13945-lemoli-avenue-90250","owner":"Robert Castillo","address":"13945 Lemoli Avenue","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"09/26/2026","price":559000,"type":"Condo/townhome","lat":33.904204,"lng":-118.330898},{"id":"5030-w-130th-street-90250","owner":"Timothy Stewart","address":"5030 W 130th Street","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"09/24/2026","price":843500,"type":"Single-family home","lat":33.914614,"lng":-118.366034},{"id":"1607-w-85th-street-90047","owner":"Guzman De","address":"1607 W 85th Street","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"09/17/2026","price":900000,"type":"Single-family home","lat":33.960973,"lng":-118.304839},{"id":"2033-w-231st-90501","owner":"Judy Chai","address":"2033 W 231st","city":"Torrance","area":"Torrance","zip":"90501","expired":"09/12/2026","price":0,"type":"Single-family home","lat":33.815691,"lng":-118.315673},{"id":"26200-frampton-33-90710","owner":"Leonard Duncan","address":"26200 Frampton #33","city":"Harbor City","area":"Harbor City","zip":"90710","expired":"09/10/2026","price":184000,"type":"Manufactured Home-In Park","lat":33.785731,"lng":-118.299872},{"id":"2018-w-147th-street-90249","owner":"Lenin Coronel","address":"2018 W 147th Street","city":"Gardena","area":"Gardena","zip":"90249","expired":"09/09/2026","price":292000,"type":"Single-family home","lat":33.897875,"lng":-118.313813},{"id":"1647-w-215th-90501","owner":"Louis Peek","address":"1647 W 215th","city":"Torrance","area":"Torrance","zip":"90501","expired":"09/07/2026","price":550000,"type":"Single-family home","lat":33.833541,"lng":-118.30769},{"id":"920-s-truro-90301","owner":"Joey Ramirez","address":"920 S Truro","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"09/05/2026","price":0,"type":"Single-family home","lat":33.952294,"lng":-118.358283},{"id":"8180-manitoba-street-4-136-90293","owner":"Ammy Cardona","address":"8180 Manitoba Street #4-136","city":"Playa del Rey","area":"Playa del Rey","zip":"90293","expired":"09/02/2026","price":0,"type":"Condo/townhome","lat":33.955966,"lng":-118.436014},{"id":"1023-alton-street-90744","owner":"Sanura Williams","address":"1023 Alton Street","city":"Wilmington","area":"Wilmington","zip":"90744","expired":"09/01/2026","price":662766,"type":"Single-family home","lat":33.777201,"lng":-118.274307},{"id":"1436-w-90th-street-90047","owner":"Sam Johnson","address":"1436 W 90th Street","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"09/01/2026","price":615658,"type":"Single-family home","lat":33.955815,"lng":-118.301247},{"id":"1823-s-mesa-90731","owner":"Ana Sena","address":"1823 S Mesa","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"09/01/2026","price":935000,"type":"Single-family home","lat":33.72763,"lng":-118.285822},{"id":"5138-w-135th-90250","owner":"Richard Wright","address":"5138 W 135th","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"09/01/2026","price":1160000,"type":"2-unit multifamily","lat":33.909452,"lng":-118.368165},{"id":"5316-w-135th-90250","owner":"Ramon Tanori","address":"5316 W 135th","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"09/01/2026","price":0,"type":"Single-family home","lat":33.90942,"lng":-118.372991},{"id":"540-w-118th-street-90044","owner":"Roger Douglas","address":"540 W 118th Street","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"09/01/2026","price":941741,"type":"Single-family home","lat":33.926089,"lng":-118.283898},{"id":"617-manhattan-avenue-90266","owner":"Gloria Ortega","address":"617 Manhattan Avenue","city":"Manhattan Beach","area":"Manhattan Beach","zip":"90266","expired":"09/01/2026","price":8715647,"type":"Single-family home","lat":33.881297,"lng":-118.408946},{"id":"822-w-19th-90731","owner":"Anthony Smith","address":"822 W 19th","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"09/01/2026","price":0,"type":"2-unit multifamily","lat":33.727047,"lng":-118.29512},{"id":"26007-marjan-90710","owner":"Salvador Acevedo","address":"26007 Marjan","city":"Harbor City","area":"Harbor City","zip":"90710","expired":"08/28/2026","price":0,"type":"Single-family home","lat":33.78677,"lng":-118.305034},{"id":"9300-s-2nd-90305","owner":"John Robins","address":"9300 S 2nd","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"08/16/2026","price":617000,"type":"Single-family home","lat":33.952665,"lng":-118.318733},{"id":"326-e-hazel-street-6-90302","owner":"Yolanda Dominguez","address":"326 E Hazel Street #6","city":"Inglewood","area":"Inglewood","zip":"90302","expired":"08/13/2026","price":440000,"type":"Condo/townhome","lat":33.971349,"lng":-118.35166},{"id":"4915-west-boulevard-90043","owner":"John Davis","address":"4915 West Boulevard","city":"View Park","area":"View Park","zip":"90043","expired":"08/12/2026","price":1568000,"type":"Single-family home","lat":33.997967,"lng":-118.336236},{"id":"1418-brett-303-90732","owner":"Jason Kamimori","address":"1418 Brett #303","city":"San Pedro","area":"San Pedro","zip":"90732","expired":"08/05/2026","price":0,"type":"Condo/townhome","lat":33.756625,"lng":-118.306799},{"id":"1674-w-enterprise-90732","owner":"Frank Montoya","address":"1674 W Enterprise","city":"San Pedro","area":"San Pedro","zip":"90732","expired":"08/04/2026","price":880000,"type":"Condo/townhome","lat":33.768731,"lng":-118.309289},{"id":"2000-w-75th-street-90047","owner":"Garcia Vargas","address":"2000 W 75th Street","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"08/04/2026","price":871791,"type":"Single-family home","lat":33.971807,"lng":-118.313431},{"id":"543-w-101st-street-90044","owner":"Tyren Brown","address":"543 W 101st Street","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"08/03/2026","price":620000,"type":"Single-family home","lat":33.944676,"lng":-118.283542},{"id":"730-s-catalina-ave-d-90277","owner":"Scott Bilowit","address":"730 S Catalina Ave. #D","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"08/02/2026","price":0,"type":"Condo/townhome","lat":33.830671,"lng":-118.388713},{"id":"808-w-163rd-90247","owner":"Eng Gan","address":"808 W 163rd","city":"Gardena","area":"Gardena","zip":"90247","expired":"08/02/2026","price":0,"type":"7-unit apartment building","lat":33.8834,"lng":-118.289567},{"id":"1416-n-lagoon-90744","owner":"Maribel Rosas","address":"1416 N Lagoon","city":"Wilmington","area":"Wilmington","zip":"90744","expired":"08/01/2026","price":683729,"type":"Single-family home","lat":33.79131,"lng":-118.267838},{"id":"19202-campaign-drive-90746","owner":"Freddy Law","address":"19202 Campaign Drive","city":"Carson","area":"Carson","zip":"90746","expired":"08/01/2026","price":186000,"type":"Single-family home","lat":33.856855,"lng":-118.259236},{"id":"5338-s-chariton-avenue-90056","owner":"Emanuel Ojo","address":"5338 S Chariton Avenue","city":"Ladera Heights","area":"Ladera Heights","zip":"90056","expired":"08/01/2026","price":0,"type":"Single-family home","lat":33.993626,"lng":-118.36971},{"id":"3746-w-113th-90303","owner":"Tommy Johnson","address":"3746 W 113th","city":"Inglewood","area":"Inglewood","zip":"90303","expired":"07/31/2026","price":0,"type":"4-unit multifamily","lat":33.93189,"lng":-118.33836},{"id":"1272-w-park-western-98-90732","owner":"Manuel Jimenez","address":"1272 W Park Western #98","city":"San Pedro","area":"San Pedro","zip":"90732","expired":"07/30/2026","price":0,"type":"Condo/townhome","lat":33.753954,"lng":-118.30518},{"id":"837-w-65th-90044","owner":"Gilma Salamanca","address":"837 W 65th","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"07/30/2026","price":610000,"type":"3-unit multifamily","lat":33.98017,"lng":-118.287877},{"id":"3922-w-147th-90250","owner":"Nancy Carbajal","address":"3922 W 147th","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"07/28/2026","price":639000,"type":"Single-family home","lat":33.89825,"lng":-118.342626},{"id":"2570-e-washington-90810","owner":"Ann Quinonez","address":"2570 E Washington","city":"Carson","area":"Carson","zip":"90810","expired":"07/20/2026","price":212000,"type":"Single-family home","lat":33.832427,"lng":-118.222704},{"id":"328-virginia-street-4-90245","owner":"Majorie Goddard","address":"328 Virginia Street #4","city":"El Segundo","area":"El Segundo","zip":"90245","expired":"07/16/2026","price":355000,"type":"Condo/townhome","lat":33.919467,"lng":-118.419401},{"id":"711-s-eucalyptus-90301","owner":"Saif Ebrahim","address":"711 S Eucalyptus","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"07/16/2026","price":603015,"type":"Single-family home","lat":33.954789,"lng":-118.359482},{"id":"1818-huntington-lane-b-90278","owner":"Edith Hamilton","address":"1818 Huntington Lane #B","city":"Redondo Beach","area":"Redondo Beach","zip":"90278","expired":"07/11/2026","price":739000,"type":"Condo/townhome","lat":33.867957,"lng":-118.380712},{"id":"13729-doty-90250","owner":"Danielle Mckay","address":"13729 Doty","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"12/04/2026","price":665000,"type":"Condo/townhome","lat":33.906757,"lng":-118.339557},{"id":"15433-freeman-avenue-90260","owner":"Runzhou Zhang","address":"15433 Freeman Avenue","city":"Lawndale","area":"Lawndale","zip":"90260","expired":"12/04/2026","price":906910,"type":"Single-family home","lat":33.890079,"lng":-118.348937},{"id":"19221-scobey-avenue-90746","owner":"Anderson Moton","address":"19221 Scobey Avenue","city":"Carson","area":"Carson","zip":"90746","expired":"12/05/2026","price":799999,"type":"Single-family home","lat":33.85696,"lng":-118.25595},{"id":"5625-crescent-park-207-90094","owner":"Julian Green","address":"5625 Crescent Park #207","city":"Playa Vista","area":"Playa Vista","zip":"90094","expired":"12/07/2026","price":1099000,"type":"Condo/townhome","lat":33.971967,"lng":-118.428995},{"id":"8238-w-manchester-avenue-206-90293","owner":"Jeanette Klotz","address":"8238 W Manchester Avenue #206","city":"Playa del Rey","area":"Playa del Rey","zip":"90293","expired":"12/06/2026","price":845000,"type":"Condo/townhome","lat":33.956848,"lng":-118.440101},{"id":"1558-w-105th-90047","owner":"Jimmy Malhan","address":"1558 W 105th","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"12/06/2026","price":925000,"type":"Single-family home","lat":33.940881,"lng":-118.303719},{"id":"210-the-village-305-90277","owner":"Allmen Von","address":"210 The Village #305","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"12/08/2026","price":980000,"type":"Condo (top-floor end unit, The Village)","lat":33.841178,"lng":-118.389474},{"id":"4740-w-161st-90260","owner":"Ahmad Qaza","address":"4740 W 161st","city":"Lawndale","area":"Lawndale","zip":"90260","expired":"12/09/2026","price":1125000,"type":"Duplex per listing (County records: single-family)","lat":33.884429,"lng":-118.360382},{"id":"324-e-tamarack-avenue-90301","owner":"Verdel Hubbard","address":"324 E Tamarack Avenue","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"12/09/2026","price":2550000,"type":"9-unit apartment building","lat":33.958008,"lng":-118.348533},{"id":"1227-w-17th-street-90731","owner":"Matthew Hyatt","address":"1227 W 17th Street","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"12/09/2026","price":999000,"type":"Single-family home","lat":33.728778,"lng":-118.304014},{"id":"6468-wynkoop-street-90045","owner":"Anthony Sayer","address":"6468 Wynkoop Street","city":"Los Angeles","area":"Los Angeles","zip":"90045","expired":"12/11/2026","price":3089000,"type":"Single family","lat":33.973898,"lng":-118.403291},{"id":"1706-broad-ave-90744","owner":"House Paredes","address":"1706 Broad Ave.","city":"Wilmington","area":"Wilmington","zip":"90744","expired":"12/11/2026","price":674999,"type":"Single family","lat":33.797799,"lng":-118.262035},{"id":"1038-w-2nd-90731","owner":"Charles Swanberg","address":"1038 W 2nd","city":"San Pedro","area":"San Pedro","zip":"90731","expired":"12/11/2026","price":799000,"type":"Single family","lat":33.742481,"lng":-118.299258},{"id":"1500-w-artesia-boulevard-a-90248","owner":"Isaac Liew","address":"1500 W Artesia Boulevard #A","city":"Gardena","area":"Gardena","zip":"90248","expired":"12/11/2026","price":949000,"type":"Townhouse/condo (Artesia Square II, 56-unit community)","lat":33.872777,"lng":-118.301963},{"id":"17700-s-avalon-blvd-326-90746","owner":"Jessica Yoo","address":"17700 S Avalon Blvd #326","city":"Carson","area":"Carson","zip":"90746","expired":"12/14/2026","price":430000,"type":"Mobile home in park (Assessor 070P)","lat":33.867767,"lng":-118.265924},{"id":"1042-n-market-90302","owner":"Elizabeth Manriquez","address":"1042 N Market","city":"Inglewood","area":"Inglewood","zip":"90302","expired":"12/13/2026","price":1100000,"type":"5-unit multifamily (Assessor 0500)","lat":33.977162,"lng":-118.356706},{"id":"943-w-65th-90044","owner":"Josefina Balgos","address":"943 W 65th","city":"Los Angeles","area":"West Athens (90044)","zip":"90044","expired":"12/12/2026","price":800000,"type":"Triplex (Assessor Multi-Family 0300, listing says triplex)","lat":33.980161,"lng":-118.290191},{"id":"4030-w-138th-90250","owner":"Steven Olson","address":"4030 W 138th","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"12/12/2026","price":0,"type":"Duplex / two separate residences (Assessor Multi-Family 0200)","lat":33.90631,"lng":-118.344727},{"id":"6812-s-van-ness-90047","owner":"Erika Taylor","address":"6812 S Van Ness","city":"Los Angeles","area":"Los Angeles","zip":"90047","expired":"12/12/2026","price":535000,"type":"Single family","lat":33.977507,"lng":-118.317662},{"id":"5300-playa-vista-drive-5-90094","owner":"Paula Friendly","address":"5300 Playa Vista Drive #5","city":"Playa Vista","area":"Playa Vista","zip":"90094","expired":"12/12/2026","price":1549000,"type":"Townhouse/condo-style (Assessor 010D)","lat":33.975333,"lng":-118.428259},{"id":"13933-kornblum-c-90250","owner":"Sawasdithep Suda","address":"13933 Kornblum #C","city":"Hawthorne","area":"Hawthorne","zip":"90250","expired":"12/15/2026","price":619000,"type":"Condo/townhouse","lat":33.904659,"lng":-118.337379},{"id":"620-the-village-302-90277","owner":"Randall Johnson","address":"620 The Village #302","city":"Redondo Beach","area":"Redondo Beach","zip":"90277","expired":"12/15/2026","price":689000,"type":"Condo","lat":33.83998,"lng":-118.388532},{"id":"1241-stonewood-court-90732","owner":"Paige Clarke","address":"1241 Stonewood Court","city":"San Pedro","area":"San Pedro","zip":"90732","expired":"12/15/2026","price":665000,"type":"Townhouse (Assessor 010D PUD)","lat":33.761696,"lng":-118.303446},{"id":"412-e-cassidy-90746","owner":"Marilyn Deadmon","address":"412 E Cassidy","city":"Carson","area":"Carson","zip":"90746","expired":"12/15/2026","price":865000,"type":"Single family","lat":33.873763,"lng":-118.270105},{"id":"3677-w-chapman-90305","owner":"De Hooks","address":"3677 W Chapman","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"12/16/2026","price":1097000,"type":"Single Family Residence","lat":33.955685,"lng":-118.334211},{"id":"3500-w-manchester-boulevard-433-90305","owner":"Thomas Hibler","address":"3500 W Manchester Boulevard #433","city":"Inglewood","area":"Inglewood","zip":"90305","expired":"12/16/2026","price":650000,"type":"Condominium","lat":33.960003,"lng":-118.332999},{"id":"321-w-queen-street-20-90301","owner":"Mary Maxwell","address":"321 W Queen Street #20","city":"Inglewood","area":"Inglewood","zip":"90301","expired":"12/16/2026","price":575000,"type":"Condominium","lat":33.962936,"lng":-118.360579},{"id":"2801-sepulveda-8-90505","owner":"Julie Min / Jong Woo","address":"2801 Sepulveda #8","city":"Torrance","area":"Torrance","zip":"90505","expired":"12/16/2026","price":1170000,"type":"Townhouse","lat":33.823209,"lng":-118.334492},{"id":"7214-mccool-avenue-90045","owner":"Gerard Mantese","address":"7214 Mccool Avenue","city":"Los Angeles","area":"Los Angeles","zip":"90045","expired":"12/16/2026","price":3695000,"type":"Single Family Residence","lat":33.978239,"lng":-118.400546}];
+</script>
+<script>
+const ASOF = "2026-12-16";
+const STORE_KEY = "jerry-expireds-doorknock-html-v1";
+const BUCKETS = [
+  {key:"r", label:"Expired in last 30 days", color:"#dc2626"},
+  {key:"m", label:"Expired 31-90 days ago", color:"#ea8a0c"},
+  {key:"o", label:"Expired over 90 days ago", color:"#1f6feb"}
+];
+const GRAY = "#6b7280";
+const BCOLOR = Object.fromEntries(BUCKETS.map(b=>[b.key,b.color]));
+function isoDate(s){ const [m,d,y] = s.split("/"); return `${y}-${m}-${d}`; }
+function bucket(h){ const d = Math.round((Date.parse(ASOF) - Date.parse(isoDate(h.expired))) / 86400000); return d <= 30 ? "r" : d <= 90 ? "m" : "o"; }
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const priceText = h => h.price > 0 ? money(h.price) : "not captured";
+const areaKey = h => `${h.area} ${h.zip}`;
+HOMES.forEach(h => { h.b = bucket(h); });
+
+// ---- saved knocked marks and notes (this device only) ----
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { marks = {}; }
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(marks)); } catch (e) {} }
+const mark = id => marks[id] || {knocked:false, note:""};
+function setMark(id, patch){ marks[id] = Object.assign({knocked:false, note:""}, marks[id] || {}, patch); save(); }
+
+const isMobile = () => window.matchMedia("(max-width: 800px)").matches;
+const map = L.map("map", {scrollWheelZoom:true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+function pinIcon(h){
+  const c = mark(h.id).knocked ? GRAY : BCOLOR[h.b];
+  return L.divIcon({className:"", html:`<div class="pin" style="background:${c}"><span></span></div>`,
+    iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-22], tooltipAnchor:[0,-26]});
+}
+function gmaps(h){
+  const dest = `${h.address}, ${h.city}, CA ${h.zip}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+function card(h){
+  const m = mark(h.id);
+  const bl = BUCKETS.find(b => b.key === h.b);
+  return `<div class="card" data-id="${esc(h.id)}"><div class="body">
+    <div class="price">${h.price > 0 ? money(h.price) : "Price not captured"}${h.price > 0 ? "<small>last list price</small>" : ""}</div>
+    <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${esc(h.zip)}</div>
+    <div class="owner">Owner: <b>${esc(h.owner)}</b></div>
+    <div class="facts">Expired ${esc(h.expired)}${h.type ? " &middot; " + esc(h.type) : ""}</div>
+    <div><span class="cat" style="background:${BCOLOR[h.b]}">${bl.label}</span>${m.knocked ? ' <span class="cat done">Knocked</span>' : ""}</div>
+    <a class="btn" href="${gmaps(h)}" target="_blank" rel="noopener">Directions in Google Maps</a>
+    <label class="k"><input type="checkbox" class="kchk" data-id="${esc(h.id)}"${m.knocked ? " checked" : ""}> Knocked</label>
+    <textarea class="knote" data-id="${esc(h.id)}" placeholder="Notes">${esc(m.note)}</textarea>
+  </div></div>`;
+}
+
+const markers = HOMES.map(h => {
+  const m = L.marker([h.lat, h.lng], {icon:pinIcon(h), title:h.address});
+  m.bindTooltip(`<b>${esc(h.address)}</b>, ${esc(h.area)} ${esc(h.zip)}<br>${esc(h.owner)} &middot; Expired ${esc(h.expired)}`, {direction:"top", className:"htip"});
+  m.bindPopup(() => card(h), {maxWidth:300, minWidth:260, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]});
+  return m;
+});
+const cluster = L.markerClusterGroup({maxClusterRadius:45, disableClusteringAtZoom:16, spiderfyOnMaxZoom:true, showCoverageOnHover:false});
+cluster.addLayers(markers);
+map.addLayer(cluster);
+
+const allBounds = L.latLngBounds(HOMES.map(h => [h.lat, h.lng]));
+window.addEventListener("load", () => setTimeout(() => { map.invalidateSize(); map.fitBounds(allBounds, {padding:[40,40], animate:false}); }, 300));
+window.addEventListener("resize", () => map.invalidateSize());
+
+// legend
+const legend = L.control({position:"bottomleft"});
+legend.onAdd = () => {
+  const d = L.DomUtil.create("div", "legend");
+  d.innerHTML = "<span class='lt'>When it expired</span>" + BUCKETS.map(b => `<div><i style="background:${b.color}"></i>${b.label} (${HOMES.filter(h => h.b === b.key).length})</div>`).join("")
+    + `<div><i style="background:${GRAY}"></i>Knocked</div>`;
+  return d;
+};
+legend.addTo(map);
+const legendEl = legend.getContainer();
+
+// filters
+const sel = document.getElementById("area");
+const q = document.getElementById("q");
+const hideDone = document.getElementById("hideDone");
+const areaCounts = {};
+HOMES.forEach(h => { areaCounts[areaKey(h)] = (areaCounts[areaKey(h)] || 0) + 1; });
+Object.keys(areaCounts).sort().forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = `${k} (${areaCounts[k]})`; sel.appendChild(o); });
+
+const streetOf = a => a.replace(/^\d+[A-Za-z]?\s+/, "").replace(/^(N|S|E|W)\.?\s+/i, "").toLowerCase();
+const numOf = a => { const m = a.match(/^\d+/); return m ? parseInt(m[0], 10) : 0; };
+let visible = [];
+function apply(fit){
+  const text = q.value.trim().toLowerCase();
+  visible = [];
+  HOMES.forEach((h, i) => {
+    const hay = `${h.owner} ${h.address} ${h.city} ${h.area} ${h.zip}`.toLowerCase();
+    const ok = (!text || hay.includes(text)) && (!sel.value || areaKey(h) === sel.value) && (!hideDone.checked || !mark(h.id).knocked);
+    if (ok) { if (!cluster.hasLayer(markers[i])) cluster.addLayer(markers[i]); visible.push(h); }
+    else if (cluster.hasLayer(markers[i])) cluster.removeLayer(markers[i]);
+  });
+  updateCount();
+  renderList();
+  if (fit && visible.length && (text || sel.value)) map.fitBounds(L.latLngBounds(visible.map(h => [h.lat, h.lng])), {padding:[50,50], maxZoom:15});
+}
+function updateCount(){
+  const done = HOMES.filter(h => mark(h.id).knocked).length;
+  const inArea = sel.value ? HOMES.filter(h => areaKey(h) === sel.value) : HOMES;
+  const doneArea = inArea.filter(h => mark(h.id).knocked).length;
+  let t = `Knocked <b>${done}</b> of <b>${HOMES.length}</b>`;
+  if (sel.value) t += ` &middot; ${esc(sel.value)}: <b>${doneArea}</b> of <b>${inArea.length}</b>`;
+  if (visible.length !== inArea.length) t += ` &middot; showing ${visible.length}`;
+  document.getElementById("count").innerHTML = t;
+}
+
+// route list: zip, then street, then street number
+const listEl = document.getElementById("list");
+let selectedId = "";
+function renderList(){
+  const rows = [...visible].sort((a, b) => a.zip.localeCompare(b.zip) || streetOf(a.address).localeCompare(streetOf(b.address)) || numOf(a.address) - numOf(b.address));
+  let html = "", lastZip = "";
+  rows.forEach(h => {
+    if (h.zip !== lastZip) { html += `<div class="grp">${h.area.includes(h.zip) ? esc(h.area) : esc(h.zip) + " &middot; " + esc(h.area)}</div>`; lastZip = h.zip; }
+    const m = mark(h.id);
+    html += `<div class="item${m.knocked ? " done" : ""}${h.id === selectedId ? " sel" : ""}" data-id="${esc(h.id)}">
+      <input type="checkbox" class="kchk" data-id="${esc(h.id)}" aria-label="Knocked: ${esc(h.address)}"${m.knocked ? " checked" : ""}>
+      <div class="txt" data-id="${esc(h.id)}">
+        <div class="a"><span class="dot" style="background:${m.knocked ? GRAY : BCOLOR[h.b]}"></span>${esc(h.address)}</div>
+        <div class="o">${esc(h.owner)}</div>
+        <div class="m">${esc(h.area)} ${esc(h.zip)} &middot; Expired ${esc(h.expired)} &middot; ${h.price > 0 ? money(h.price) : "Price not captured"}</div>
+        <textarea class="knote" data-id="${esc(h.id)}" placeholder="Notes">${esc(m.note)}</textarea>
+      </div></div>`;
+  });
+  listEl.innerHTML = html || `<div style="padding:14px;color:#5b6b7c">No homes match these filters.</div>`;
+}
+
+function refreshPin(id){
+  const i = HOMES.findIndex(h => h.id === id);
+  if (i >= 0) markers[i].setIcon(pinIcon(HOMES[i]));
+}
+function syncChecks(id){
+  const k = mark(id).knocked;
+  document.querySelectorAll(`.kchk[data-id="${CSS.escape(id)}"]`).forEach(c => { c.checked = k; });
+}
+
+// knocked + notes: delegated so it works in popups, the mobile sheet and the list
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains("kchk")) {
+    const id = t.dataset.id;
+    setMark(id, {knocked: t.checked});
+    refreshPin(id); syncChecks(id); updateCount();
+    document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] .cat.done`).forEach(x => x.remove());
+    if (t.checked) document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] .cat:not(.done)`).forEach(x => x.insertAdjacentHTML("afterend", ' <span class="cat done">Knocked</span>'));
+    const item = listEl.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
+    if (item) { item.classList.toggle("done", t.checked); const dot = item.querySelector(".dot"); const h = HOMES.find(x => x.id === id); if (dot && h) dot.style.background = t.checked ? GRAY : BCOLOR[h.b]; }
+    if (hideDone.checked) apply(false);
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains("knote")) {
+    const id = t.dataset.id;
+    setMark(id, {note: t.value});
+    document.querySelectorAll(`.knote[data-id="${CSS.escape(id)}"]`).forEach(x => { if (x !== t) x.value = t.value; });
+  }
+});
+
+function showOnMap(id){
+  const i = HOMES.findIndex(h => h.id === id);
+  if (i < 0) return;
+  selectedId = id;
+  if (isMobile()) document.body.classList.remove("showlist"), setListBtn();
+  if (!cluster.hasLayer(markers[i])) { cluster.addLayer(markers[i]); }
+  cluster.zoomToShowLayer(markers[i], () => { if (isMobile()) openSheet(HOMES[i]); else markers[i].openPopup(); });
+  listEl.querySelectorAll(".item.sel").forEach(x => x.classList.remove("sel"));
+  const item = listEl.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
+  if (item) item.classList.add("sel");
+}
+listEl.addEventListener("click", e => {
+  const txt = e.target.closest(".txt");
+  if (txt && e.target.tagName !== "TEXTAREA") showOnMap(txt.dataset.id);
+});
+
+// mobile list toggle
+const listBtn = document.getElementById("listBtn");
+function setListBtn(){ const on = document.body.classList.contains("showlist"); listBtn.textContent = on ? "Map" : "List"; listBtn.classList.toggle("on", on); }
+listBtn.addEventListener("click", () => { document.body.classList.toggle("showlist"); setListBtn(); closeSheet(); setTimeout(() => map.invalidateSize(), 50); });
+
+q.addEventListener("input", () => apply(true));
+sel.addEventListener("change", () => apply(true));
+hideDone.addEventListener("change", () => apply(false));
+
+// ---- Mobile bottom sheet replaces Leaflet popups ----
+const sheet = document.getElementById("sheet");
+const sheetBody = document.getElementById("sheetBody");
+let sheetId = "";
+function openSheet(h){ sheetId = h.id; sheetBody.innerHTML = card(h); sheetBody.scrollTop = 0; sheet.hidden = false; legendEl.style.display = "none"; }
+function closeSheet(){ if (sheet.hidden) return; sheet.hidden = true; sheetBody.innerHTML = ""; sheetId = ""; legendEl.style.display = ""; }
+document.getElementById("sheetX").addEventListener("click", e => { e.stopPropagation(); closeSheet(); });
+["click","dblclick","mousedown","touchstart","touchmove","wheel","pointerdown"].forEach(ev =>
+  sheet.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
+markers.forEach((m, i) => {
+  m.on("click", () => { selectedId = HOMES[i].id; if (isMobile()) { map.closePopup(); openSheet(HOMES[i]); } });
+  m.on("tooltipopen", () => { if (isMobile()) m.closeTooltip(); });
+});
+map.on("click", () => { if (isMobile()) closeSheet(); });
+map.on("popupopen", () => { if (isMobile()) map.closePopup(); });
+function syncPopups(){
+  const mob = isMobile();
+  markers.forEach((m, i) => {
+    if (mob) { if (m.getPopup()) m.unbindPopup(); }
+    else m.bindPopup(() => card(HOMES[i]), {maxWidth:300, minWidth:260, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]});
+  });
+}
+syncPopups();
+let wasMobile = isMobile();
+window.addEventListener("resize", () => { if (isMobile() !== wasMobile) { wasMobile = isMobile(); syncPopups(); if (!isMobile()) closeSheet(); } });
+
+apply(false);
+window.__dk = {HOMES, markers, cluster, mark};
+</script>
+</body>
+</html>
