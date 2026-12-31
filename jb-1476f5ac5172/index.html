@@ -137,7 +137,9 @@ function photoBlock(h){
 }
 
 function card(h){
-  const facts = [`${num(h.beds)} bd`, `${num(h.baths)} ba`, `${Math.round(h.sqft).toLocaleString("en-US")} sq ft`, "No HOA"];
+  const facts = [`${num(h.beds)} bd`, `${num(h.baths)} ba`, `${Math.round(h.sqft).toLocaleString("en-US")} sq ft`];
+  if (h.kind && h.kind !== "House") facts.push(h.kind);
+  facts.push(h.hoa > 0 ? `HOA ${money(h.hoa)}/mo` : "No HOA");
   const dist = h.inquiry ? "Your original inquiry" : (h.dist ? `About ${h.dist} miles from your original inquiry` : "");
   const btn = h.ruuster ? "View Home Details" : "View Listing";
   return `<div class="card">${photoBlock(h)}<div class="body">
