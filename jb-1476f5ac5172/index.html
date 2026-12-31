@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Jelynn's Home Search Map | Jerry Morales Homes</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  :root{--navy:#0f2a4a;--gold:#c9a24d;--bg:#f5f7fa;--muted:#5b6b7c;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2733;background:var(--bg)}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{background:var(--navy);color:#fff;padding:12px 16px 10px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  header .sub{margin-top:3px;font-size:12.5px;color:#cfd8e3}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #e3e8ee}
+  .toolbar input,.toolbar select{font-size:14px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;background:#fff;outline:none}
+  .toolbar input{flex:1 1 220px;min-width:160px}
+  .toolbar select{flex:0 1 220px}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(15,42,74,.12)}
+  .count{font-size:13px;color:var(--muted);margin-left:auto}
+  footer{background:#fff;border-top:1px solid #e3e8ee;padding:8px 16px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+  .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .pin span{display:block;width:10px;height:10px;background:#fff;border-radius:50%;margin:6.5px}
+  .pin.inquiry{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 2px 6px rgba(0,0,0,.35)}
+  .legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:12.5px;line-height:1.6}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .legend i.inquiry{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+  .legend .lt{display:block;margin-bottom:2px;font-size:12.5px;font-weight:700}
+  .leaflet-tooltip.htip{font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:6px}
+  .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden;max-height:min(72vh,620px)}
+  .leaflet-popup-content{margin:0;width:280px!important;max-height:min(72vh,620px);overflow-y:auto}
+  .card .photo{display:block;width:270px;max-width:100%;height:170px;margin:0 auto;background:#e8edf3}
+  .card .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .photo.ph{display:flex;align-items:center;justify-content:center;color:#7a8796;font-size:12.5px;font-weight:600;background:linear-gradient(135deg,#e8edf3,#d5dde7)}
+  .card .body{padding:10px 12px 12px}
+  .card .price{font-size:20px;font-weight:800;color:var(--navy)}
+  .card .addr{font-size:13.5px;font-weight:600;margin-top:2px}
+  .card .facts{font-size:12.5px;color:#3b4856;margin-top:6px}
+  .card .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-top:8px}
+  .card .why,.card .dist{font-size:12.5px;color:#3b4856;margin-top:3px;line-height:1.35}
+  .card .note{font-size:11.5px;color:#6b4b00;background:#fff7e0;border-radius:6px;padding:4px 7px;margin-top:6px;line-height:1.35}
+  .card ul.prog{margin:4px 0 0;padding:0 0 0 16px;font-size:12px;line-height:1.4;color:#1d2733}
+  .card ul.prog li{margin:0 0 3px}
+  .card .disc{font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:6px}
+  .cat{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:10px;margin-top:6px}
+  .cat.inq{background:var(--gold);color:#1d2733}
+  .btn{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff!important;text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13.5px}
+  .btn:hover{background:#1b3f6b}
+  .mapwrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  .mapwrap #map{flex:1}
+  #sheet{display:none}
+  @media (max-width:600px){
+    header{padding:6px 12px 5px}
+    header h1{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    header .sub{display:none}
+    .toolbar{padding:6px 8px;gap:6px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+    .toolbar input[type=search],.toolbar select{min-width:0;width:100%;padding:6px 8px;font-size:13px}
+    .toolbar .count{display:none}
+    #map{min-height:66vh;min-height:66dvh}
+    footer{padding:3px 10px;font-size:9px;line-height:1.25}
+    footer .brk{display:block}
+    .legend{font-size:11px;line-height:1.5;padding:6px 8px}
+    .leaflet-popup{display:none!important}
+    .leaflet-popup-content{width:250px!important}
+    #sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;z-index:1200;max-height:86%;
+      background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.28);overflow:hidden}
+    #sheet[hidden]{display:none!important}
+    #sheet .sheet-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    #sheet .sheet-x{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;
+      background:rgba(15,42,74,.85);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer}
+    #sheet .card .photo{width:100%;height:140px;margin:0}
+    #sheet .card .body{padding:8px 12px 12px}
+    #sheet .card .facts{margin-top:3px}
+    #sheet .card .label{margin-top:5px}
+    #sheet .btn{margin-top:8px;padding:8px 10px}
+    #sheet .card .price{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Jelynn's Home Search Map</h1>
+    <div class="sub">Hawthorne and nearby homes from your home search sheet &middot; tap or click a pin for details, programs and the listing page</div>
+  </header>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search by city, ZIP or address..." aria-label="Search by city, ZIP or address">
+    <select id="cat" aria-label="Filter by category"><option value="">All homes</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div id="sheet" hidden role="dialog" aria-label="Home details">
+      <button type="button" class="sheet-x" id="sheetX" aria-label="Close">&times;</button>
+      <div class="sheet-scroll" id="sheetBody"></div>
+    </div>
+  </div>
+  <footer>
+    <div>Eligibility depends on income, first-time buyer status, financing and program funding; verify with a lender.</div>
+    <span class="brk">Jerry Morales | Jerry Morales Homes | eXp Realty of California, Inc. | CA DRE #01942052 | Brokerage DRE #01878277 | 310-292-2590</span>
+  </footer>
+</div>
+
+<script src="homes.js"></script>
+<script>
+const CATS = [
+  {key:"Homes For You", label:"Homes For You", color:"#1f6feb"},
+  {key:"Almost a match", label:"Almost a match", color:"#ea580c"}
+];
+const COLOR = Object.fromEntries(CATS.map(c=>[c.key,c.color]));
+const PLACEHOLDER = "Photo unavailable";
+
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const num = n => (n === null || n === undefined || n === "") ? "" : (+n % 1 === 0 ? String(+n) : String(+n));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const map = L.map("map", {scrollWheelZoom:true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+function pinIcon(h){
+  return L.divIcon({className:"", html:`<div class="pin${h.inquiry ? " inquiry" : ""}" style="background:${COLOR[h.tab]}"><span></span></div>`,
+    iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-22], tooltipAnchor:[0,-26]});
+}
+
+function photoBlock(h){
+  if (!h.photo) return `<div class="photo ph">${PLACEHOLDER}</div>`;
+  return `<a class="photo" href="${esc(h.link)}" target="_blank" rel="noopener" aria-label="View ${esc(h.address)} on the listing page"><img src="${esc(h.photo)}" alt="${esc(h.address)}" loading="lazy" decoding="async" onerror="this.parentNode.outerHTML='<div class=&quot;photo ph&quot;>${PLACEHOLDER}</div>'"></a>`;
+}
+
+function card(h){
+  const facts = [`${num(h.beds)} bd`, `${num(h.baths)} ba`, `${Math.round(h.sqft).toLocaleString("en-US")} sq ft`, "No HOA"];
+  const dist = h.inquiry ? "Your original inquiry" : (h.dist ? `About ${h.dist} miles from your original inquiry` : "");
+  const btn = h.ruuster ? "View Home Details" : "View Listing";
+  return `<div class="card">${photoBlock(h)}<div class="body">
+    <div class="price">${money(h.price)}</div>
+    <div class="addr">${esc(h.address)}, ${esc(h.city)}, CA ${esc(h.zip)}</div>
+    <div><span class="cat" style="background:${COLOR[h.tab]}">${esc(h.tab)}</span>${h.inquiry ? ' <span class="cat inq">Original inquiry</span>' : ""}</div>
+    <div class="facts">${facts.join(" &middot; ")}</div>
+    ${dist ? `<div class="dist">${esc(dist)}</div>` : ""}
+    ${h.why ? `<div class="label">Why it fits</div><div class="why">${esc(h.why)}</div>` : ""}
+    ${h.notes ? `<div class="note">${esc(h.notes)}</div>` : ""}
+    <div class="label">Programs she may qualify for</div>
+    <ul class="prog">${h.programs.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+    <div class="disc">Eligibility depends on income, first-time buyer status, financing and program funding; verify with a lender.</div>
+    <a class="btn" href="${esc(h.link)}" target="_blank" rel="noopener">${btn}</a>
+  </div></div>`;
+}
+
+const markers = HOMES.map(h => {
+  const m = L.marker([h.lat, h.lng], {icon:pinIcon(h), title:h.address, zIndexOffset: h.inquiry ? 800 : 0});
+  m.bindTooltip(`<b>${esc(h.address)}</b>, ${esc(h.city)}<br>${money(h.price)}${h.inquiry ? "<br>Original inquiry" : ""}`, {direction:"top", className:"htip"});
+  m.bindPopup(card(h), {maxWidth:300, minWidth:260, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]});
+  return m;
+});
+const cluster = L.markerClusterGroup({maxClusterRadius:50, disableClusteringAtZoom:16, chunkedLoading:true, spiderfyOnMaxZoom:true, showCoverageOnHover:false});
+cluster.addLayers(markers);
+map.addLayer(cluster);
+
+const allBounds = L.latLngBounds(HOMES.map(h => [h.lat, h.lng]));
+const params = new URLSearchParams(location.search);
+const openIdx = params.get("open");
+window.addEventListener("load", () => setTimeout(() => {
+  map.invalidateSize();
+  map.fitBounds(allBounds, {paddingTopLeft:[40,50], paddingBottomRight:[40,30], animate:false});
+  if (openIdx !== null && markers[+openIdx]) cluster.zoomToShowLayer(markers[+openIdx], () => { if (isMobile()) openSheet(HOMES[+openIdx]); else markers[+openIdx].openPopup(); });
+}, 300));
+window.addEventListener("resize", () => map.invalidateSize());
+
+const legend = L.control({position:"bottomleft"});
+legend.onAdd = () => {
+  const d = L.DomUtil.create("div", "legend");
+  const cnt = k => HOMES.filter(h => h.tab === k).length;
+  d.innerHTML = "<span class='lt'>Home search</span>" + CATS.map(c => `<div><i style="background:${c.color}"></i>${esc(c.label)} (${cnt(c.key)})</div>`).join("")
+    + `<div><i class="inquiry" style="background:${COLOR["Homes For You"]}"></i>Original inquiry</div>`;
+  return d;
+};
+legend.addTo(map);
+const legendEl = legend.getContainer();
+
+const sel = document.getElementById("cat");
+CATS.forEach(c => { const o = document.createElement("option"); o.value = c.key; o.textContent = `${c.label} (${HOMES.filter(h => h.tab === c.key).length})`; sel.appendChild(o); });
+const q = document.getElementById("q");
+function apply(){
+  const text = q.value.trim().toLowerCase();
+  let shown = 0; const vis = [];
+  HOMES.forEach((h, i) => {
+    const hay = `${h.address} ${h.city} ${h.zip} ${h.tab}`.toLowerCase();
+    const ok = (!text || hay.includes(text)) && (!sel.value || h.tab === sel.value);
+    if (ok) { if (!cluster.hasLayer(markers[i])) cluster.addLayer(markers[i]); shown++; vis.push([h.lat, h.lng]); }
+    else if (cluster.hasLayer(markers[i])) cluster.removeLayer(markers[i]);
+  });
+  document.getElementById("count").textContent = `${shown} of ${HOMES.length} homes`;
+  if (vis.length && (text || sel.value)) map.fitBounds(L.latLngBounds(vis), {padding:[50,50], maxZoom:14});
+}
+q.addEventListener("input", apply);
+sel.addEventListener("change", apply);
+apply();
+
+const sheet = document.getElementById("sheet");
+const sheetBody = document.getElementById("sheetBody");
+const isMobile = () => window.matchMedia("(max-width: 600px)").matches;
+function openSheet(h){
+  sheetBody.innerHTML = card(h);
+  sheetBody.scrollTop = 0;
+  sheet.hidden = false;
+  legendEl.style.display = "none";
+}
+function closeSheet(){
+  if (sheet.hidden) return;
+  sheet.hidden = true; sheetBody.innerHTML = "";
+  legendEl.style.display = "";
+}
+document.getElementById("sheetX").addEventListener("click", e => { e.stopPropagation(); closeSheet(); });
+["click","dblclick","mousedown","touchstart","touchmove","wheel","pointerdown"].forEach(ev =>
+  sheet.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
+markers.forEach((m, i) => {
+  m.on("click", () => { if (isMobile()) { map.closePopup(); openSheet(HOMES[i]); } });
+  m.on("tooltipopen", () => { if (isMobile()) m.closeTooltip(); });
+});
+map.on("click", () => { if (isMobile()) closeSheet(); });
+map.on("popupopen", () => { if (isMobile()) map.closePopup(); });
+window.addEventListener("resize", () => { if (!isMobile()) closeSheet(); map.invalidateSize(); });
+const popupOpts = {maxWidth:300, minWidth:260, autoPanPaddingTopLeft:[56,12], autoPanPaddingBottomRight:[12,12]};
+function syncPopups(){
+  const mob = isMobile();
+  markers.forEach((m, i) => {
+    if (mob) { if (m.getPopup()) m.unbindPopup(); }
+    else if (!m.getPopup()) m.bindPopup(card(HOMES[i]), popupOpts);
+  });
+}
+syncPopups();
+let wasMobile = isMobile();
+window.addEventListener("resize", () => { if (isMobile() !== wasMobile) { wasMobile = isMobile(); syncPopups(); } });
+</script>
+</body>
+</html>
